@@ -1,0 +1,36 @@
+# Ignore virtual environments and Python cache files
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.pyo
+.ipynb_checkpoints/
+
+# Ignore secret keys, environment files, and local user databases
+.env
+*.env
+*.db
+*.sqlite3
+
+# Ignore full datasets (Document 03 rule: never commit big data files)
+data/raw/
+data/processed/
+data/*.zip
+data/*.tar.gz
+!data/samples/
+!data/README.md
+
+# Ignore large trained weight files and temporary training runs
+runs/
+models/*.pt
+models/*.pth
+models/*.onnx
+models/*.h5
+!models/.gitkeep
+
+# Ignore temporary uploaded media and OS metadata
+app/uploads/
+app/generated_reports/
+.DS_Store
+Thumbs.db
