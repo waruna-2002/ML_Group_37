@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}TomatoVision - ML_Group_37{% endblock %}</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="navbar">
+    <a href="/dashboard" class="brand">
+      <span class="brand-mark">TV</span>
+      <span>
+        <span class="brand-title">TomatoVision</span>
+        <span class="brand-sub">Ripeness Grading &amp; Fruit Counting (ML_Group_37)</span>
+      </span>
+    </a>
+
+    {% if user is defined and user %}
+    <nav class="nav-links">
+      <a href="/dashboard" class="nav-link">Dashboard &amp; History</a>
+      <a href="/scanner?mode=live" class="nav-link">Live Camera</a>
+      <a href="/scanner?mode=video" class="nav-link">Video Upload</a>
+      <a href="/scanner?mode=photo" class="nav-link">Photo Upload</a>
+      <span class="nav-user">{{ user.full_name }}</span>
+      <a href="/logout" class="nav-link">Sign Out</a>
+    </nav>
+    {% endif %}
+  </header>
+
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

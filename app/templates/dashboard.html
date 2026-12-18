@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - TomatoVision{% endblock %}
+
+{% block content %}
+<div class="status-banner">
+  <span><strong>AI Engine Status:</strong> {{ model_status }}</span>
+  <span><strong>Categories:</strong> Unripe, Ripe, Overripe, Spoiled</span>
+</div>
+
+<section class="kpi-grid">
+  <div class="card">
+    <div class="kpi-label">Completed Scans</div>
+    <div class="kpi-value">{{ stats.total_sessions }}</div>
+  </div>
+  <div class="card">
+    <div class="kpi-label">Total Tomatoes Counted</div>
+    <div class="kpi-value">{{ stats.total_tomatoes }}</div>
+  </div>
+  <div class="card">
+    <div class="kpi-label">Marketable Ripe Share</div>
+    <div class="kpi-value" style="color: #e5532d;">{{ stats.marketable_pct }}%</div>
+  </div>
+  <div class="card">
+    <div class="kpi-label">Spoiled Reject Share</div>
+    <div class="kpi-value" style="color: #7e22ce;">{{ stats.spoiled_pct }}%</div>
+  </div>
+</section>
+
+<section class="mode-cards">
+  <div class="card mode-card">
+    <h3>Live Camera Inspection</h3>
+    <p>Stream directly from a mobile phone back camera in the tomato farm or a laptop webcam over harvested crates with live tracking and anti-double-counting.</p>
+    <a href="/scanner?mode=live" class="btn btn-primary">Open Live Camera</a>
+  </div>
+  <div class="card mode-card">
+    <h3>Video Upload (Live Preview)</h3>
+    <p>Upload a recorded farm walk-through or sorting table video. Watch live bounding-box preview as unique tomato counts update frame by frame.</p>
+    <a href="/scanner?mode=video" class="btn btn-primary">Upload &amp; Preview Video</a>
+  </div>
+  <div class="card mode-card">
+    <h3>Photo Upload &amp; Grad-CAM</h3>
+    <p>Inspect single or multi-tomato photos, view CNN Grad-CAM visual focus heatmaps, and download an instant PDF quality report.</p>
+    <a href="/scanner?mode=photo" class="btn btn-primary">Analyze Photo</a>
+  </div>
+</section>
+
+<section class="card">
+  <h2 style="font-size: 1.15rem; margin-bottom: 0.9rem;">Saved Inspection History &amp; PDF Reports</h2>
+  {% if history %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Date &amp; Time</th>
+          <th>Mode</th>
+          <th>Setting</th>
+          <th>Total</th>
+          <th>Unripe</th>
+          <th>Ripe</th>
+          <th>Overripe</th>
+          <th>Spoiled</th>
+          <th>PDF Report</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in history %}
+        <tr>
+          <td>#{{ item.id }}</td>
+          <td>{{ item.created_at }}</td>
+          <td>{{ item.scan_mode }}</td>
+          <td>{{ item.environment }}</td>
+          <td><strong>{{ item.total_count }}</strong></td>
+          <td><span class="badge badge-unripe">{{ item.unripe_count }}</span></td>
+          <td><span class="badge badge-ripe">{{ item.ripe_count }}</span></td>
+          <td><span class="badge badge-overripe">{{ item.overripe_count }}</span></td>
+          <td><span class="badge badge-spoiled">{{ item.spoiled_count }}</span></td>
+          <td>
+            <a href="/reports/{{ item.id }}/download" class="btn btn-outline" style="padding: 0.35rem 0.7rem; font-size: 0.82rem;">
+              Download PDF
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p style="color: #58695f; font-size: 0.9rem;">No inspection sessions recorded yet. Start a Live Camera, Video, or Photo scan above.</p>
+  {% endif %}
+</section>
+{% endblock %}

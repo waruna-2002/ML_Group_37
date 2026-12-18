@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Create Account - TomatoVision{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+  <h1>Create Inspector Account</h1>
+  <p class="subtitle">Store tomato batch counts and downloadable PDF quality reports.</p>
+
+  {% if error %}
+  <div class="alert-error">{{ error }}</div>
+  {% endif %}
+
+  <form method="post" action="/register">
+    <div class="form-group">
+      <label for="full_name">Full Name</label>
+      <input type="text" id="full_name" name="full_name" class="form-control" required placeholder="Waruna Chandima">
+    </div>
+    <div class="form-group">
+      <label for="email">Email Address</label>
+      <input type="email" id="email" name="email" class="form-control" required placeholder="inspector@example.com">
+    </div>
+    <div class="form-group">
+      <label for="password">Password (minimum 6 characters)</label>
+      <input type="password" id="password" name="password" class="form-control" required minlength="6">
+    </div>
+    <button type="submit" class="btn btn-primary btn-block">Register &amp; Continue</button>
+  </form>
+
+  <p style="margin-top: 1.2rem; font-size: 0.88rem; text-align: center; color: #58695f;">
+    Already registered? <a href="/login" style="color: #1d6f42; font-weight: 600;">Sign In</a>
+  </p>
+</div>
+{% endblock %}

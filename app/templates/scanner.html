@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}Inspection Studio - TomatoVision{% endblock %}
+
+{% block content %}
+<div class="status-banner">
+  <span id="scannerStatusText">Ready for inspection.</span>
+  <span><strong>Engine:</strong> {{ model_status }}</span>
+</div>
+
+<div class="scanner-grid">
+  <!-- Left Column: Mode Controls and Annotated Live Preview -->
+  <div class="card">
+    <div class="tab-bar">
+      <button type="button" id="tabBtn_live" class="tab-btn" onclick="switchScanMode('live')">Live Camera</button>
+      <button type="button" id="tabBtn_video" class="tab-btn" onclick="switchScanMode('video')">Video Upload (Live Play)</button>
+      <button type="button" id="tabBtn_photo" class="tab-btn" onclick="switchScanMode('photo')">Photo Upload</button>
+    </div>
+
+    <!-- Shared Inspection Settings: Farm vs Harvested + Cost-Sensitive Threshold -->
+    <div class="controls-row" style="padding-bottom: 0.85rem; border-bottom: 1px solid #dce5df;">
+      <div style="flex: 1; min-width: 190px;">
+        <label for="environmentSelect" style="display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 0.25rem;">
+          Inspection Environment
+        </label>
+        <select id="environmentSelect" class="form-control">
+          <option value="Farm / On-Vine">Farm / On-Vine Plants</option>
+          <option value="Harvested Batch">Harvested Tomatoes (Crate / Table)</option>
+        </select>
+      </div>
+
+      <div style="flex: 1.2; min-width: 220px;">
+        <label for="thresholdSlider" style="display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 0.25rem;">
+          Cost-Sensitive Spoilage Threshold: <strong id="thresholdValue">{{ "%.2f"|format(default_threshold) }}</strong>
+        </label>
+        <input type="range" id="thresholdSlider" min="0.20" max="0.80" step="0.05" value="{{ default_threshold }}" style="width: 100%;">
+      </div>
+    </div>
+
+    <!-- Panel 1: Live Camera Controls -->
+    <div id="panel_live" style="margin-top: 0.85rem;">
+      <div class="controls-row">
+        <div style="flex: 1; min-width: 200px;">
+          <label for="cameraFacingSelect" style="display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 0.25rem;">
+            Camera Source
+          </label>
+          <select id="cameraFacingSelect" class="form-control">
+            <option value="environment">Mobile Back Camera (Environment / Farm)</option>
+            <option value="user">Laptop Webcam / Front Camera</option>
+          </select>
+        </div>
+        <button type="button" id="btnStartLive" class="btn btn-primary">Start Live Scan</button>
+        <button type="button" id="btnStopLive" class="btn btn-danger" disabled>Stop &amp; Generate PDF Report</button>
+      </div>
+    </div>
+
+    <!-- Panel 2: Video Upload Controls -->
+    <div id="panel_video" class="hidden" style="margin-top: 0.85rem;">
+      <div class="controls-row">
+        <div style="flex: 1; min-width: 220px;">
+          <label for="videoFileInput" style="display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 0.25rem;">
+            Select Recorded Video (.mp4, .mov, .avi, .webm)
+          </label>
+          <input type="file" id="videoFileInput" accept="video/*" class="form-control">
+        </div>
+        <button type="button" id="btnStartVideo" class="btn btn-primary">Play &amp; Count Live</button>
+        <button type="button" id="btnStopVideo" class="btn btn-danger" disabled>Stop &amp; Generate PDF Report</button>
+      </div>
+
+      <div id="videoProgressWrap" class="hidden" style="margin-top: 0.75rem;">
+        <div style="font-size: 0.82rem; font-weight: 600; margin-bottom: 0.25rem;" id="videoProgressLabel">Progress: 0%</div>
+        <div class="progress-track">
+          <div id="videoProgressFill" class="progress-fill" style="background-color: #1d6f42;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Panel 3: Photo Upload Controls -->
+    <div id="panel_photo" class="hidden" style="margin-top: 0.85rem;">
+      <div class="controls-row">
+        <div style="flex: 1; min-width: 220px;">
+          <label for="photoFileInput" style="display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 0.25rem;">
+            Select Tomato Photo (.jpg, .png, .webp)
+          </label>
+          <input type="file" id="photoFileInput" accept="image/*" class="form-control">
+        </div>
+        <button type="button" id="btnAnalyzePhoto" class="btn btn-primary">Analyze Photo &amp; Build Report</button>
+      </div>
+
+      <div id="gradcamToggleRow" class="controls-row hidden">
+        <button type="button" id="btnViewBoxes" class="btn btn-outline">Bounding-Box View</button>
+        <button type="button" id="btnViewGradcam" class="btn btn-outline">Grad-CAM Heatmap View</button>
+      </div>
+    </div>
+
+    <!-- Unified Live Visual Preview Stage -->
+    <div class="preview-stage">
+      <div id="previewPlaceholder" class="preview-placeholder">
+        Annotated live camera stream, playing uploaded video, or graded photo preview will appear here.
+      </div>
+      <img id="annotatedPreview" class="hidden" alt="Annotated tomato inspection preview">
+      <video id="hiddenCameraVideo" class="hidden" playsinline muted></video>
+      <canvas id="hiddenCaptureCanvas" class="hidden"></canvas>
+    </div>
+  </div>
+
+  <!-- Right Column: Real-Time Tomato Counter & Instant PDF Report Download -->
+  <div class="card">
+    <h2 style="font-size: 1.12rem; margin-bottom: 0.85rem;">Live Tomato Count &amp; Categories</h2>
+
+    <div class="counter-total-box">
+      <span style="font-weight: 600; font-size: 0.95rem;">Total Unique Tomatoes</span>
+      <span id="countTotal" class="num">0</span>
+    </div>
+
+    <div class="cat-row">
+      <div class="cat-header">
+        <span><span class="badge badge-unripe">Unripe</span> (Not Ready)</span>
+        <span id="count_unripe">0 (0.0%)</span>
+      </div>
+      <div class="progress-track"><div id="bar_unripe" class="progress-fill fill-unripe"></div></div>
+    </div>
+
+    <div class="cat-row">
+      <div class="cat-header">
+        <span><span class="badge badge-ripe">Ripe</span> (Market Ready)</span>
+        <span id="count_ripe">0 (0.0%)</span>
+      </div>
+      <div class="progress-track"><div id="bar_ripe" class="progress-fill fill-ripe"></div></div>
+    </div>
+
+    <div class="cat-row">
+      <div class="cat-header">
+        <span><span class="badge badge-overripe">Overripe</span> (Urgent Use)</span>
+        <span id="count_overripe">0 (0.0%)</span>
+      </div>
+      <div class="progress-track"><div id="bar_overripe" class="progress-fill fill-overripe"></div></div>
+    </div>
+
+    <div class="cat-row">
+      <div class="cat-header">
+        <span><span class="badge badge-spoiled">Spoiled</span> (Quality Reject)</span>
+        <span id="count_spoiled">0 (0.0%)</span>
+      </div>
+      <div class="progress-track"><div id="bar_spoiled" class="progress-fill fill-spoiled"></div></div>
+    </div>
+
+    <!-- Appears automatically when a Live/Video scan stops or a Photo finishes -->
+    <div id="reportReadyBox" class="report-ready-box hidden">
+      <h4>Inspection Report Generated</h4>
+      <p id="reportSummaryText" style="font-size: 0.86rem; color: #244b33; margin-bottom: 0.8rem;"></p>
+      <a id="downloadPdfLink" href="#" class="btn btn-primary btn-block">Download PDF Report</a>
+    </div>
+
+    <div style="margin-top: 1.25rem; padding-top: 0.9rem; border-top: 1px solid #dce5df; font-size: 0.8rem; color: #58695f;">
+      <strong>Field Tip:</strong> When scanning tomato rows on mobile or video, pan steadily in one direction. ByteTrack assigns unique IDs to prevent counting the same fruit twice.
+    </div>
+  </div>
+</div>
+
+<script>
+  window.INITIAL_SCAN_MODE = "{{ initial_mode }}";
+</script>
+<script src="/static/scanner.js"></script>
+{% endblock %}
