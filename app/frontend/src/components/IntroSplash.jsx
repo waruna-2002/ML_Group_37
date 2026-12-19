@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-// Edge-to-edge fullscreen intro video splash with smooth dissolve transition
+// Responsive fullscreen intro splash: full-bleed on desktop, uncropped seamless blend on mobile portrait
 export default function IntroSplash({ onComplete }) {
   const [useFallback, setUseFallback] = useState(false);
   const [fadingOut, setFadingOut] = useState(false);
@@ -15,39 +15,50 @@ export default function IntroSplash({ onComplete }) {
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex items-center justify-center bg-black text-zinc-100 select-none overflow-hidden transition-opacity duration-300 ${
+      className={`fixed inset-0 z-50 w-screen h-[100dvh] flex items-center justify-center bg-black text-zinc-100 select-none overflow-hidden transition-opacity duration-300 ${
         fadingOut ? "opacity-0" : "opacity-100"
       }`}
     >
       {!useFallback ? (
         <>
-          <video
-            src="/static/intro.mp4"
-            autoPlay
-            muted
-            playsInline
-            onEnded={finishSmoothly}
-            onError={() => setUseFallback(true)}
-            className="w-screen h-screen object-cover"
-          />
-          {/* Subtle edge vignette so corners blend seamlessly on ultrawide monitors */}
-          <div
-            className="pointer-events-none absolute inset-0"
-            style={{
-              background:
-                "radial-gradient(circle at center, transparent 58%, rgba(0,0,0,0.55) 100%)",
-            }}
-          />
+          {/* Mobile portrait keeps full 16:9 HUD visible with seamless feathered black edges; desktop uses full cover */}
+          <div className="relative w-full md:w-screen md:h-screen flex items-center justify-center overflow-hidden">
+            <video
+              src="/static/intro.mp4"
+              autoPlay
+              muted
+              playsInline
+              onEnded={finishSmoothly}
+              onError={() => setUseFallback(true)}
+              className="w-full aspect-video object-contain scale-[1.04] md:scale-100 md:aspect-auto md:w-screen md:h-screen md:object-cover"
+            />
+            {/* Seamless feathering gradients so video top/bottom/side edges melt invisibly into pure black */}
+            <div
+              className="pointer-events-none absolute inset-0 md:hidden"
+              style={{
+                background:
+                  "linear-gradient(to bottom, #000000 0%, transparent 14%, transparent 86%, #000000 100%)",
+              }}
+            />
+            <div
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background:
+                  "radial-gradient(circle at center, transparent 60%, rgba(0,0,0,0.65) 100%)",
+              }}
+            />
+          </div>
+
           <button
             type="button"
             onClick={finishSmoothly}
-            className="absolute bottom-6 right-6 z-10 px-4 py-1.5 rounded-full text-[11px] font-medium tracking-wider uppercase bg-black/55 hover:bg-white/15 backdrop-blur-md border border-white/15 text-zinc-200 transition"
+            className="absolute bottom-7 right-5 sm:bottom-8 sm:right-8 z-10 px-4 py-1.5 rounded-full text-[11px] font-medium tracking-wider uppercase bg-black/60 hover:bg-white/15 backdrop-blur-md border border-white/15 text-zinc-200 transition"
           >
             Skip Intro
           </button>
         </>
       ) : (
-        <div className="relative flex flex-col items-center animate-fade-up">
+        <div className="relative flex flex-col items-center animate-fade-up px-4">
           <div className="relative w-16 h-16 flex items-center justify-center mb-5">
             <svg
               className="w-16 h-16 text-zinc-600 animate-slow-spin"
