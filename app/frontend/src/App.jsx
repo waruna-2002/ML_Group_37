@@ -21,7 +21,8 @@ export default function App() {
     window.location.pathname === "/register" ? "register" : "login"
   );
   const [user, setUser] = useState(null);
-  const [showSplash, setShowSplash] = useState(true);
+  const [authReady, setAuthReady] = useState(false);
+  const [splashDone, setSplashDone] = useState(false);
   const [systemInfo, setSystemInfo] = useState(null);
   const [dashboard, setDashboard] = useState(null);
   const [modalReport, setModalReport] = useState(null);
@@ -36,7 +37,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const minSplashTimer = new Promise((resolve) => setTimeout(resolve, 1100));
+    let fallbackTimer = null;
 
     async function boot() {
       try {
@@ -53,11 +54,28 @@ export default function App() {
           }
         }
       } finally {
-        await minSplashTimer;
-        setShowSplash(false);
+        setAuthReady(true);
       }
     }
+
+    // Check if custom /static/intro.mp4 exists; if not, auto-dismiss vector splash in 1.2s
+    fetch("/static/intro.mp4", { method: "HEAD" })
+      .then((res) => {
+        if (!res.ok) {
+          fallbackTimer = setTimeout(() => setSplashDone(true), 1200);
+        } else {
+          // Safety max timeout (8s) in case browser blocks autoplay
+          fallbackTimer = setTimeout(() => setSplashDone(true), 8000);
+        }
+      })
+      .catch(() => {
+        fallbackTimer = setTimeout(() => setSplashDone(true), 1200);
+      });
+
     boot();
+    return () => {
+      if (fallbackTimer) clearTimeout(fallbackTimer);
+    };
   }, [fetchDashboard]);
 
   const navigate = (nextView) => {
@@ -94,9 +112,9 @@ export default function App() {
     await fetchDashboard();
   };
 
-  // Step 1: Smooth Optical Reticle Intro Splash
-  if (showSplash) {
-    return <IntroSplash />;
+  // Step 1: Play custom /static/intro.mp4 video splash (or 1.2s vector fallback)
+  if (!splashDone || !authReady) {
+    return <IntroSplash onComplete={() => setSplashDone(true)} />;
   }
 
   // Step 2: Centered Minimalist Login Screen (if not signed in)
