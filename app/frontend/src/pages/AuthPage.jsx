@@ -1,9 +1,9 @@
 import React, { useState } from "react";
-import { Activity, ArrowLeft, Lock, Mail, Moon, ShieldCheck, Sun, User } from "lucide-react";
+import { ArrowRight, Lock, Mail, Moon, Scan, Sun, User } from "lucide-react";
 import { useTheme } from "../context/ThemeContext";
 
-// Split glassmorphism Sign In and Create Account page communicating with FastAPI JSON auth
-export default function AuthPage({ initialTab = "login", onSuccess, onBackToLanding }) {
+// Minimalist centered premium Login and Registration screen (zero color clutter)
+export default function AuthPage({ initialTab = "login", onSuccess }) {
   const { dark, toggleTheme } = useTheme();
   const [tab, setTab] = useState(initialTab);
   const [fullName, setFullName] = useState("");
@@ -18,7 +18,7 @@ export default function AuthPage({ initialTab = "login", onSuccess, onBackToLand
     setLoading(true);
 
     const endpoint = tab === "login" ? "/api/auth/login" : "/api/auth/register";
-    const body =
+    const payload =
       tab === "login"
         ? { email, password }
         : { full_name: fullName, email, password };
@@ -27,7 +27,7 @@ export default function AuthPage({ initialTab = "login", onSuccess, onBackToLand
       const resp = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
+        body: JSON.stringify(payload),
       });
       const data = await resp.json();
       if (!resp.ok) {
@@ -36,93 +36,72 @@ export default function AuthPage({ initialTab = "login", onSuccess, onBackToLand
         onSuccess(data.user);
       }
     } catch (_err) {
-      setError("Network error while contacting TomatoVision server.");
+      setError("Unable to reach TomatoVision server.");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex flex-col justify-center items-center p-4 sm:p-6 bg-slate-100 dark:bg-obsidian-950 text-slate-900 dark:text-slate-100 relative overflow-hidden">
-      <div className="pointer-events-none absolute -top-28 left-1/4 w-96 h-96 rounded-full bg-emerald-500/15 blur-3xl" />
-      <div className="pointer-events-none absolute bottom-0 right-1/4 w-96 h-96 rounded-full bg-orange-500/10 blur-3xl" />
+    <div className="min-h-screen flex flex-col justify-between p-5 bg-zinc-50 dark:bg-carbon-950 text-zinc-900 dark:text-zinc-100 relative overflow-hidden">
+      {/* Subtle monochrome top radial illumination */}
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background: dark
+            ? "radial-gradient(circle at 50% 0%, rgba(255,255,255,0.06) 0%, transparent 52%)"
+            : "radial-gradient(circle at 50% 0%, rgba(24,24,27,0.04) 0%, transparent 52%)",
+        }}
+      />
 
-      {/* Top Return & Theme Bar */}
-      <div className="w-full max-w-4xl flex items-center justify-between mb-5 relative z-10">
-        <button
-          onClick={onBackToLanding}
-          className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-emerald-500 transition"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Back to TomatoVision Home</span>
-        </button>
+      {/* Minimal Top Bar */}
+      <div className="max-w-6xl w-full mx-auto flex items-center justify-between relative z-10">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 flex items-center justify-center">
+            <Scan className="w-4 h-4" />
+          </div>
+          <span className="font-semibold text-sm tracking-tight">TomatoVision</span>
+          <span className="text-[11px] text-zinc-400 dark:text-zinc-500 border-l border-zinc-300 dark:border-zinc-800 pl-2.5">
+            ML_Group_37
+          </span>
+        </div>
 
         <button
           onClick={toggleTheme}
-          className="p-2 rounded-xl bg-white dark:bg-obsidian-800 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300"
-          title="Switch Theme"
+          className="p-2 rounded-xl surface-card text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100"
+          title="Toggle appearance"
         >
-          {dark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
+          {dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
         </button>
       </div>
 
-      {/* Main Split Glass Card */}
-      <div className="w-full max-w-4xl grid md:grid-cols-12 rounded-3xl overflow-hidden glass-panel relative z-10">
-        {/* Left Feature Showcase */}
-        <div className="md:col-span-5 bg-gradient-to-br from-emerald-900 via-obsidian-900 to-obsidian-950 text-white p-8 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-rose-500 flex items-center justify-center shadow-lg">
-                <Activity className="w-5 h-5 text-white" />
-              </div>
-              <div>
-                <div className="font-bold text-base">TomatoVision</div>
-                <div className="text-[11px] text-emerald-300">ML_Group_37 Studio</div>
-              </div>
+      {/* Centered Minimalist Auth Card */}
+      <div className="w-full max-w-[400px] mx-auto my-8 relative z-10 animate-fade-up">
+        <div className="surface-card p-7 sm:p-8 shadow-2xl shadow-zinc-900/5 dark:shadow-black/50">
+          <div className="text-center mb-6">
+            <div className="w-11 h-11 rounded-2xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 flex items-center justify-center mx-auto mb-4 shadow-md">
+              <Scan className="w-5 h-5" />
             </div>
-
-            <h2 className="text-2xl font-extrabold leading-snug mb-3">
-              Precision Yield &amp; Quality Analytics
-            </h2>
-            <p className="text-xs text-slate-300 leading-relaxed mb-6">
-              Sign in to access live farm camera tracking, frame-synchronized video analysis, CNN Grad-CAM heatmaps, and saved single-page A4 PDF inspection reports.
+            <h1 className="text-xl font-semibold tracking-tight">
+              {tab === "login" ? "Sign in to Console" : "Create Inspector Profile"}
+            </h1>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
+              Precision tomato counting &amp; 4-stage quality grading
             </p>
-
-            <div className="space-y-3 text-xs text-emerald-100/90">
-              <div className="flex items-center gap-2.5">
-                <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>PBKDF2-SHA256 salted password protection</span>
-              </div>
-              <div className="flex items-center gap-2.5">
-                <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>Private per-inspector SQLite report history</span>
-              </div>
-              <div className="flex items-center gap-2.5">
-                <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>Mobile phone Wi-Fi HTTPS back-camera ready</span>
-              </div>
-            </div>
           </div>
 
-          <div className="pt-8 text-[11px] text-slate-400">
-            SLTC Faculty of Computing | CCS4340 Machine Learning
-          </div>
-        </div>
-
-        {/* Right Form Pane */}
-        <div className="md:col-span-7 p-8 sm:p-10">
-          {/* Segmented Mode Switcher */}
-          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-obsidian-800 mb-6">
+          {/* Clean Segmented Switch */}
+          <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-zinc-100 dark:bg-carbon-850 border border-zinc-200/70 dark:border-white/[0.05] mb-6">
             <button
               type="button"
               onClick={() => {
                 setTab("login");
                 setError("");
               }}
-              className={`py-2 rounded-lg text-xs font-bold transition ${
+              className={`py-1.5 rounded-lg text-xs font-medium transition-all ${
                 tab === "login"
-                  ? "bg-white dark:bg-obsidian-900 text-emerald-600 dark:text-emerald-400 shadow-sm"
-                  : "text-slate-500 dark:text-slate-400"
+                  ? "bg-white dark:bg-carbon-800 text-zinc-900 dark:text-white shadow-sm"
+                  : "text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-300"
               }`}
             >
               Sign In
@@ -133,78 +112,73 @@ export default function AuthPage({ initialTab = "login", onSuccess, onBackToLand
                 setTab("register");
                 setError("");
               }}
-              className={`py-2 rounded-lg text-xs font-bold transition ${
+              className={`py-1.5 rounded-lg text-xs font-medium transition-all ${
                 tab === "register"
-                  ? "bg-white dark:bg-obsidian-900 text-emerald-600 dark:text-emerald-400 shadow-sm"
-                  : "text-slate-500 dark:text-slate-400"
+                  ? "bg-white dark:bg-carbon-800 text-zinc-900 dark:text-white shadow-sm"
+                  : "text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-300"
               }`}
             >
-              Create Account
+              Register
             </button>
           </div>
 
-          <h1 className="text-xl font-extrabold mb-1">
-            {tab === "login" ? "Welcome Back, Inspector" : "Create Inspector Workspace"}
-          </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mb-6">
-            {tab === "login"
-              ? "Enter your registered email and password to open the Vision Studio."
-              : "Register a local inspector profile to store batch counts and PDF reports."}
-          </p>
-
           {error && (
-            <div className="mb-4 px-3.5 py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-300 text-xs font-medium">
+            <div className="mb-4 px-3.5 py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-300 text-xs">
               {error}
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-3.5">
             {tab === "register" && (
               <div>
-                <label className="block text-xs font-semibold mb-1.5">Full Name</label>
+                <label className="block text-[11px] font-medium text-zinc-500 dark:text-zinc-400 mb-1.5">
+                  Full Name
+                </label>
                 <div className="relative">
-                  <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                  <User className="w-4 h-4 text-zinc-400 absolute left-3.5 top-2.5" />
                   <input
                     type="text"
                     required
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="Waruna Chandima"
-                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-obsidian-800 border border-slate-300 dark:border-slate-700 focus:outline-none focus:border-emerald-500"
+                    className="w-full pl-10 pr-3.5 py-2 rounded-xl text-sm bg-zinc-50 dark:bg-carbon-850 border border-zinc-200 dark:border-white/[0.08] focus:outline-none focus:border-zinc-500 dark:focus:border-zinc-400 transition"
                   />
                 </div>
               </div>
             )}
 
             <div>
-              <label className="block text-xs font-semibold mb-1.5">Email Address</label>
+              <label className="block text-[11px] font-medium text-zinc-500 dark:text-zinc-400 mb-1.5">
+                Email
+              </label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                <Mail className="w-4 h-4 text-zinc-400 absolute left-3.5 top-2.5" />
                 <input
                   type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="inspector@sltc.ac.lk"
-                  className="w-full pl-10 pr-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-obsidian-800 border border-slate-300 dark:border-slate-700 focus:outline-none focus:border-emerald-500"
+                  placeholder="name@sltc.ac.lk"
+                  className="w-full pl-10 pr-3.5 py-2 rounded-xl text-sm bg-zinc-50 dark:bg-carbon-850 border border-zinc-200 dark:border-white/[0.08] focus:outline-none focus:border-zinc-500 dark:focus:border-zinc-400 transition"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold mb-1.5">
-                Password {tab === "register" && "(min 6 characters)"}
+              <label className="block text-[11px] font-medium text-zinc-500 dark:text-zinc-400 mb-1.5">
+                Password
               </label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                <Lock className="w-4 h-4 text-zinc-400 absolute left-3.5 top-2.5" />
                 <input
                   type="password"
                   required
                   minLength={tab === "register" ? 6 : 1}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter password"
-                  className="w-full pl-10 pr-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-obsidian-800 border border-slate-300 dark:border-slate-700 focus:outline-none focus:border-emerald-500"
+                  placeholder="Minimum 6 characters"
+                  className="w-full pl-10 pr-3.5 py-2 rounded-xl text-sm bg-zinc-50 dark:bg-carbon-850 border border-zinc-200 dark:border-white/[0.08] focus:outline-none focus:border-zinc-500 dark:focus:border-zinc-400 transition"
                 />
               </div>
             </div>
@@ -212,16 +186,24 @@ export default function AuthPage({ initialTab = "login", onSuccess, onBackToLand
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 rounded-xl text-sm font-bold bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-lg shadow-emerald-600/25 disabled:opacity-50 transition"
+              className="w-full py-2.5 mt-2 btn-primary-clean text-sm flex items-center justify-center gap-2 shadow-sm"
             >
-              {loading
-                ? "Authenticating..."
-                : tab === "login"
-                ? "Sign In to Vision Studio"
-                : "Create Account & Continue"}
+              <span>
+                {loading
+                  ? "Verifying..."
+                  : tab === "login"
+                  ? "Continue to Dashboard"
+                  : "Create Account"}
+              </span>
+              {!loading && <ArrowRight className="w-4 h-4" />}
             </button>
           </form>
         </div>
+      </div>
+
+      {/* Quiet Academic Footer */}
+      <div className="text-center text-[11px] text-zinc-400 dark:text-zinc-600 relative z-10">
+        SLTC Faculty of Computing | CCS4340 Machine Learning | YOLOv8 + ByteTrack + CNN
       </div>
     </div>
   );

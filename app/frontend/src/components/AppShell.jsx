@@ -1,24 +1,24 @@
 import React, { useState } from "react";
 import {
-  Activity,
   Camera,
   ChevronLeft,
   ChevronRight,
-  Cpu,
+  Copy,
   FileText,
   Film,
   Image as ImageIcon,
-  LayoutDashboard,
+  LayoutGrid,
   LogOut,
   Menu,
   Moon,
-  Smartphone,
+  Plus,
+  Scan,
   Sun,
   X,
 } from "lucide-react";
 import { useTheme } from "../context/ThemeContext";
 
-// Collapsible left sidebar layout with responsive mobile drawer and Dark/Light switch
+// Minimalist monochrome sidebar layout with quiet telemetry status header
 export default function AppShell({
   user,
   activeView,
@@ -33,11 +33,11 @@ export default function AppShell({
   const [copied, setCopied] = useState(false);
 
   const navItems = [
-    { id: "dashboard", label: "Analytics Overview", icon: LayoutDashboard },
-    { id: "studio-live", label: "Live Camera Studio", icon: Camera },
-    { id: "studio-video", label: "Video Stream Lab", icon: Film },
-    { id: "studio-photo", label: "Photo & Grad-CAM", icon: ImageIcon },
-    { id: "history", label: "Inspection Reports", icon: FileText },
+    { id: "dashboard", label: "Overview", icon: LayoutGrid },
+    { id: "studio-live", label: "Live Camera", icon: Camera },
+    { id: "studio-video", label: "Video Stream", icon: Film },
+    { id: "studio-photo", label: "Still Photo", icon: ImageIcon },
+    { id: "history", label: "Reports", icon: FileText },
   ];
 
   const handleSelect = (id) => {
@@ -49,44 +49,43 @@ export default function AppShell({
     if (systemInfo?.mobile_url && navigator.clipboard) {
       navigator.clipboard.writeText(systemInfo.mobile_url);
       setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
+      setTimeout(() => setCopied(false), 1600);
     }
   };
 
   const isTrained = Boolean(systemInfo?.is_trained);
 
   return (
-    <div className="min-h-screen flex bg-slate-100 dark:bg-obsidian-950 text-slate-900 dark:text-slate-100">
-      {/* Mobile Drawer Backdrop */}
+    <div className="min-h-screen flex bg-zinc-50 dark:bg-carbon-950 text-zinc-900 dark:text-zinc-100">
       {mobileOpen && (
         <div
           onClick={() => setMobileOpen(false)}
-          className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden"
+          className="fixed inset-0 z-40 bg-black/60 backdrop-blur-xs lg:hidden"
         />
       )}
 
-      {/* Left Collapsible Sidebar */}
+      {/* Slim Monochrome Left Sidebar */}
       <aside
-        className={`fixed lg:static inset-y-0 left-0 z-50 flex flex-col glass-panel border-r border-slate-200/80 dark:border-slate-800/80 transition-all duration-300 ${
-          collapsed ? "w-20" : "w-72"
+        className={`fixed lg:static inset-y-0 left-0 z-50 flex flex-col bg-white dark:bg-carbon-950 border-r border-zinc-200/85 dark:border-white/[0.07] transition-all duration-200 ${
+          collapsed ? "w-[68px]" : "w-[236px]"
         } ${mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}
       >
-        {/* Brand Header */}
-        <div className="h-16 px-4 flex items-center justify-between border-b border-slate-200/70 dark:border-slate-800/80">
+        {/* Brand Row */}
+        <div className="h-14 px-4 flex items-center justify-between border-b border-zinc-200/80 dark:border-white/[0.06]">
           <button
-            onClick={() => handleSelect("landing")}
-            className="flex items-center gap-3 text-left focus:outline-none"
+            onClick={() => handleSelect("dashboard")}
+            className="flex items-center gap-2.5 text-left focus:outline-none"
           >
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 via-teal-500 to-rose-500 flex items-center justify-center shadow-lg shadow-emerald-500/20 shrink-0">
-              <Activity className="w-5 h-5 text-white" />
+            <div className="w-8 h-8 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 flex items-center justify-center shrink-0">
+              <Scan className="w-4 h-4" />
             </div>
             {!collapsed && (
               <div>
-                <div className="font-bold tracking-tight text-base leading-tight">
+                <div className="font-semibold text-sm tracking-tight leading-none">
                   TomatoVision
                 </div>
-                <div className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
-                  AI Grading Studio | Group 37
+                <div className="text-[10px] text-zinc-400 dark:text-zinc-500 mt-1">
+                  ML_Group_37
                 </div>
               </div>
             )}
@@ -94,27 +93,22 @@ export default function AppShell({
 
           <button
             onClick={() => setCollapsed(!collapsed)}
-            className="hidden lg:flex w-7 h-7 rounded-lg items-center justify-center text-slate-500 hover:bg-slate-200/70 dark:hover:bg-slate-800"
-            title="Toggle sidebar width"
+            className="hidden lg:flex w-6 h-6 rounded-md items-center justify-center text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-white/[0.06]"
+            title="Collapse sidebar"
           >
-            {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+            {collapsed ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronLeft className="w-3.5 h-3.5" />}
           </button>
 
           <button
             onClick={() => setMobileOpen(false)}
-            className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:bg-slate-800"
+            className="lg:hidden p-1 text-zinc-400 hover:text-zinc-100"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Navigation Menu */}
-        <nav className="flex-1 py-5 px-3 space-y-1.5 overflow-y-auto">
-          {!collapsed && (
-            <div className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-              Workspace Modules
-            </div>
-          )}
+        {/* Navigation Links */}
+        <nav className="flex-1 py-4 px-2.5 space-y-1 overflow-y-auto">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = activeView === item.id;
@@ -123,62 +117,58 @@ export default function AppShell({
                 key={item.id}
                 onClick={() => handleSelect(item.id)}
                 title={collapsed ? item.label : undefined}
-                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-[13px] font-medium transition-colors ${
                   active
-                    ? "bg-gradient-to-r from-emerald-500/20 to-teal-500/10 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30 shadow-sm"
-                    : "text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-slate-100"
+                    ? "bg-zinc-900 text-white dark:bg-white/[0.09] dark:text-white"
+                    : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/[0.04]"
                 }`}
               >
-                <Icon
-                  className={`w-5 h-5 shrink-0 ${
-                    active ? "text-emerald-500 dark:text-emerald-400" : ""
-                  }`}
-                />
+                <Icon className="w-4 h-4 shrink-0 stroke-[1.8]" />
                 {!collapsed && <span className="truncate">{item.label}</span>}
               </button>
             );
           })}
 
-          {/* Mobile Phone Wi-Fi HTTPS Quick Connect Card */}
+          {/* Quiet Mobile Wi-Fi Link Box */}
           {!collapsed && systemInfo?.mobile_url && (
-            <div className="mt-6 mx-1 p-3.5 rounded-xl bg-slate-100/90 dark:bg-obsidian-800/80 border border-slate-200 dark:border-slate-700/70">
-              <div className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
-                <Smartphone className="w-3.5 h-3.5 text-emerald-500" />
-                <span>Mobile Camera Link</span>
+            <div className="mt-6 mx-0.5 p-3 surface-subtle">
+              <div className="flex items-center justify-between text-[11px] font-medium text-zinc-500 dark:text-zinc-400 mb-1">
+                <span>Phone Camera URL</span>
+                <button
+                  onClick={copyWifiUrl}
+                  className="inline-flex items-center gap-1 text-zinc-700 dark:text-zinc-200 hover:underline"
+                >
+                  <Copy className="w-3 h-3" />
+                  <span>{copied ? "Copied" : "Copy"}</span>
+                </button>
               </div>
-              <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 break-all mb-2">
+              <div className="text-[11px] font-mono text-zinc-400 dark:text-zinc-500 truncate">
                 {systemInfo.mobile_url}
               </div>
-              <button
-                onClick={copyWifiUrl}
-                className="w-full py-1.5 px-2.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition"
-              >
-                {copied ? "Copied Wi-Fi Link" : "Copy Phone URL"}
-              </button>
             </div>
           )}
         </nav>
 
-        {/* Bottom User Profile & Theme Footer */}
-        <div className="p-3 border-t border-slate-200/70 dark:border-slate-800/80 space-y-2">
+        {/* Bottom Profile & Appearance Controls */}
+        <div className="p-2.5 border-t border-zinc-200/80 dark:border-white/[0.06] space-y-1.5">
           <button
             onClick={toggleTheme}
-            className="w-full flex items-center justify-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-200/70 dark:bg-obsidian-800 text-slate-700 dark:text-slate-300 hover:bg-slate-300/70 dark:hover:bg-slate-700 transition"
+            className="w-full flex items-center justify-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-white/[0.05] transition"
           >
-            {dark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-700" />}
-            {!collapsed && <span>{dark ? "Switch to Light Mode" : "Switch to Dark Studio"}</span>}
+            {dark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+            {!collapsed && <span>{dark ? "Light Appearance" : "Dark Appearance"}</span>}
           </button>
 
           {user && (
-            <div className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-xl bg-slate-100 dark:bg-obsidian-800/60">
+            <div className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-xl surface-subtle">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-emerald-600 to-teal-400 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                <div className="w-7 h-7 rounded-full bg-zinc-900 dark:bg-zinc-200 text-white dark:text-zinc-950 font-semibold text-xs flex items-center justify-center shrink-0">
                   {user.full_name?.slice(0, 1).toUpperCase() || "U"}
                 </div>
                 {!collapsed && (
                   <div className="min-w-0">
-                    <div className="text-xs font-semibold truncate">{user.full_name}</div>
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                    <div className="text-xs font-medium truncate">{user.full_name}</div>
+                    <div className="text-[10px] text-zinc-400 dark:text-zinc-500 truncate">
                       {user.email}
                     </div>
                   </div>
@@ -187,55 +177,57 @@ export default function AppShell({
               <button
                 onClick={onLogout}
                 title="Sign Out"
-                className="p-1.5 rounded-lg text-slate-500 hover:text-rose-500 hover:bg-rose-500/10 transition shrink-0"
+                className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition shrink-0"
               >
-                <LogOut className="w-4 h-4" />
+                <LogOut className="w-3.5 h-3.5" />
               </button>
             </div>
           )}
         </div>
       </aside>
 
-      {/* Main Content Area */}
+      {/* Main Workspace */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Glass Status Header */}
-        <header className="h-16 px-4 lg:px-8 flex items-center justify-between border-b border-slate-200/80 dark:border-slate-800/80 bg-white/75 dark:bg-obsidian-900/60 backdrop-blur-md sticky top-0 z-30">
+        {/* Clean Minimal Top Bar */}
+        <header className="h-14 px-4 lg:px-8 flex items-center justify-between border-b border-zinc-200/80 dark:border-white/[0.06] bg-white/80 dark:bg-carbon-950/80 backdrop-blur-md sticky top-0 z-30">
           <div className="flex items-center gap-3">
             <button
               onClick={() => setMobileOpen(true)}
-              className="lg:hidden p-2 rounded-xl bg-slate-200/70 dark:bg-obsidian-800 text-slate-700 dark:text-slate-200"
+              className="lg:hidden p-1.5 rounded-lg surface-subtle"
             >
-              <Menu className="w-5 h-5" />
+              <Menu className="w-4 h-4" />
             </button>
-            <div>
-              <h1 className="text-base lg:text-lg font-bold tracking-tight">
-                {navItems.find((n) => n.id === activeView)?.label || "Vision Workspace"}
-              </h1>
-              <p className="hidden sm:block text-xs text-slate-500 dark:text-slate-400">
-                SLTC CCS4340 Machine Learning | YOLOv8 + ByteTrack + Deep CNN Pipeline
-              </p>
-            </div>
+            <h1 className="text-sm font-semibold tracking-tight">
+              {navItems.find((n) => n.id === activeView)?.label || "Console"}
+            </h1>
           </div>
 
-          {/* Engine Live Status Badge */}
-          <div className="flex items-center gap-2.5">
-            <div
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold border ${
-                isTrained
-                  ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-300"
-                  : "bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-300"
-              }`}
-            >
-              <Cpu className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">
-                {systemInfo?.model_status || "Connecting AI Engine..."}
-              </span>
-              <span className="md:hidden">{isTrained ? "Trained AI" : "Preview Mode"}</span>
+          <div className="flex items-center gap-3">
+            {/* Subtle monochrome telemetry pill */}
+            <div className="hidden sm:flex items-center gap-2 px-3 py-1 rounded-full surface-subtle text-[11px] text-zinc-500 dark:text-zinc-400">
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  isTrained ? "bg-emerald-400" : "bg-amber-400"
+                }`}
+              />
+              <span>{isTrained ? "Trained Model Active" : "Preview Mode (Untrained)"}</span>
             </div>
+
+            {!activeView.startsWith("studio-") && (
+              <button
+                onClick={() => handleSelect("studio-live")}
+                className="px-3 py-1.5 btn-primary-clean text-xs inline-flex items-center gap-1.5"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>New Scan</span>
+              </button>
+            )}
           </div>
         </header>
 
-        <main className="flex-1 p-4 lg:p-7 overflow-y-auto">{children}</main>
+        <main className="flex-1 p-4 lg:p-8 max-w-[1400px] w-full mx-auto animate-fade-up">
+          {children}
+        </main>
       </div>
     </div>
   );

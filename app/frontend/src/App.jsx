@@ -1,27 +1,27 @@
 import React, { useCallback, useEffect, useState } from "react";
 import AppShell from "./components/AppShell";
+import IntroSplash from "./components/IntroSplash";
 import ReportModal from "./components/ReportModal";
 import AuthPage from "./pages/AuthPage";
 import DashboardView from "./pages/DashboardView";
 import HistoryView from "./pages/HistoryView";
-import LandingPage from "./pages/LandingPage";
 import VisionStudioView from "./pages/VisionStudioView";
 
-// Map browser pathname to internal SPA view identifier
-function resolveInitialView(pathname) {
-  if (pathname === "/login") return "auth-login";
-  if (pathname === "/register") return "auth-register";
-  if (pathname === "/dashboard") return "dashboard";
+// Map URL path directly to workspace view (no public landing page)
+function resolveWorkspaceView(pathname) {
   if (pathname === "/history") return "history";
   if (pathname === "/studio" || pathname === "/scanner") return "studio-live";
-  return "landing";
+  return "dashboard";
 }
 
-// Root SPA controller connecting Landing, Auth, Dashboard, Vision Studio, and Report Modal
+// Root SPA: plays smooth IntroSplash -> Minimalist Login -> Clean Monochrome Dashboard
 export default function App() {
-  const [view, setView] = useState(() => resolveInitialView(window.location.pathname));
+  const [view, setView] = useState(() => resolveWorkspaceView(window.location.pathname));
+  const [authTab, setAuthTab] = useState(
+    window.location.pathname === "/register" ? "register" : "login"
+  );
   const [user, setUser] = useState(null);
-  const [booting, setBooting] = useState(true);
+  const [showSplash, setShowSplash] = useState(true);
   const [systemInfo, setSystemInfo] = useState(null);
   const [dashboard, setDashboard] = useState(null);
   const [modalReport, setModalReport] = useState(null);
@@ -29,17 +29,16 @@ export default function App() {
   const fetchDashboard = useCallback(async () => {
     try {
       const res = await fetch("/api/dashboard");
-      if (res.ok) {
-        const data = await res.json();
-        setDashboard(data);
-      }
+      if (res.ok) setDashboard(await res.json());
     } catch (_err) {
-      // Ignore offline transient fetch failure
+      // Ignore offline transient failure
     }
   }, []);
 
   useEffect(() => {
-    async function hydrateSession() {
+    const minSplashTimer = new Promise((resolve) => setTimeout(resolve, 1100));
+
+    async function boot() {
       try {
         const [sysRes, authRes] = await Promise.all([
           fetch("/api/system/info"),
@@ -51,32 +50,26 @@ export default function App() {
           if (authData.authenticated && authData.user) {
             setUser(authData.user);
             await fetchDashboard();
-            if (window.location.pathname === "/login" || window.location.pathname === "/register") {
-              setView("dashboard");
-              window.history.replaceState({}, "", "/dashboard");
-            }
           }
         }
       } finally {
-        setBooting(false);
+        await minSplashTimer;
+        setShowSplash(false);
       }
     }
-    hydrateSession();
+    boot();
   }, [fetchDashboard]);
 
   const navigate = (nextView) => {
     setView(nextView);
     const urlMap = {
-      landing: "/",
-      "auth-login": "/login",
-      "auth-register": "/register",
       dashboard: "/dashboard",
       "studio-live": "/studio",
       "studio-video": "/studio",
       "studio-photo": "/studio",
       history: "/history",
     };
-    const targetUrl = urlMap[nextView] || "/";
+    const targetUrl = urlMap[nextView] || "/dashboard";
     if (window.location.pathname !== targetUrl) {
       window.history.pushState({}, "", targetUrl);
     }
@@ -92,7 +85,8 @@ export default function App() {
     await fetch("/api/auth/logout", { method: "POST" });
     setUser(null);
     setDashboard(null);
-    navigate("landing");
+    setAuthTab("login");
+    window.history.pushState({}, "", "/login");
   };
 
   const handleReportGenerated = async (report) => {
@@ -100,39 +94,20 @@ export default function App() {
     await fetchDashboard();
   };
 
-  if (booting) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-obsidian-950 text-slate-500 text-xs font-semibold">
-        Initializing TomatoVision AI Studio...
-      </div>
-    );
+  // Step 1: Smooth Optical Reticle Intro Splash
+  if (showSplash) {
+    return <IntroSplash />;
   }
 
-  // Public Hero Landing View
-  if (view === "landing") {
-    return (
-      <LandingPage
-        user={user}
-        onOpenStudio={() => navigate("dashboard")}
-        onOpenAuth={(tab) => navigate(tab === "register" ? "auth-register" : "auth-login")}
-      />
-    );
-  }
-
-  // Unauthenticated views redirect to Glass Auth Screen
-  if (!user || view === "auth-login" || view === "auth-register") {
-    return (
-      <AuthPage
-        initialTab={view === "auth-register" ? "register" : "login"}
-        onSuccess={handleAuthSuccess}
-        onBackToLanding={() => navigate("landing")}
-      />
-    );
+  // Step 2: Centered Minimalist Login Screen (if not signed in)
+  if (!user) {
+    return <AuthPage initialTab={authTab} onSuccess={handleAuthSuccess} />;
   }
 
   const studioMode =
     view === "studio-video" ? "video" : view === "studio-photo" ? "photo" : "live";
 
+  // Step 3: Clean Monochrome Dashboard & Vision Studio
   return (
     <>
       <AppShell

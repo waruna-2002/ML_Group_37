@@ -2,14 +2,9 @@ import React from "react";
 import {
   ArrowUpRight,
   Camera,
-  CheckCircle2,
   Download,
-  Eye,
-  FileText,
   Film,
   Image as ImageIcon,
-  Layers,
-  ShieldAlert,
 } from "lucide-react";
 import {
   Bar,
@@ -24,14 +19,14 @@ import {
   YAxis,
 } from "recharts";
 
-const COLORS = {
-  unripe: "#10b981",
-  ripe: "#f97316",
-  overripe: "#f59e0b",
-  spoiled: "#a855f7",
+const TONES = {
+  unripe: "#34d399",
+  ripe: "#f43f5e",
+  overripe: "#fbbf24",
+  spoiled: "#a78bfa",
 };
 
-// Analytics overview dashboard with KPI tiles, Recharts graphs, and quick studio launchers
+// Minimalist monochrome analytics overview dashboard
 export default function DashboardView({
   dashboard,
   onNavigate,
@@ -49,7 +44,6 @@ export default function DashboardView({
   };
   const history = dashboard?.history || [];
 
-  // Build chronological bar chart data from last 10 sessions
   const recentTrend = [...history]
     .slice(0, 10)
     .reverse()
@@ -62,125 +56,96 @@ export default function DashboardView({
     }));
 
   const cumulativePie = [
-    { name: "Unripe", value: stats.total_unripe, color: COLORS.unripe },
-    { name: "Ripe", value: stats.total_ripe, color: COLORS.ripe },
-    { name: "Overripe", value: stats.total_overripe, color: COLORS.overripe },
-    { name: "Spoiled", value: stats.total_spoiled, color: COLORS.spoiled },
+    { name: "Unripe", value: stats.total_unripe, color: TONES.unripe },
+    { name: "Ripe", value: stats.total_ripe, color: TONES.ripe },
+    { name: "Overripe", value: stats.total_overripe, color: TONES.overripe },
+    { name: "Spoiled", value: stats.total_spoiled, color: TONES.spoiled },
   ].filter((d) => d.value > 0);
 
-  const quickModes = [
+  const launchCards = [
     {
       id: "studio-live",
-      title: "Live Camera Studio",
-      desc: "Aim mobile back camera or webcam first, then track farm plants or crates in real time.",
+      title: "Live Camera",
+      desc: "Aim mobile back camera or webcam and track unique fruit in real time.",
       icon: Camera,
-      accent: "from-emerald-500 to-teal-500",
     },
     {
       id: "studio-video",
-      title: "Video Stream Lab",
-      desc: "Drop recorded farm clips and watch synchronized bounding boxes and live running counts.",
+      title: "Video Stream",
+      desc: "Play uploaded field clips with frame-synchronized bounding boxes.",
       icon: Film,
-      accent: "from-orange-500 to-amber-500",
     },
     {
       id: "studio-photo",
-      title: "Photo & Grad-CAM",
-      desc: "Grade high-res tomato batches and inspect CNN Grad-CAM visual explanation heatmaps.",
+      title: "Still Photo & CAM",
+      desc: "Inspect high-resolution batches with Grad-CAM visual heatmaps.",
       icon: ImageIcon,
-      accent: "from-purple-500 to-indigo-500",
     },
   ];
 
   return (
     <div className="space-y-6">
-      {/* Top 4 KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div className="glass-card p-5 flex items-start justify-between">
-          <div>
-            <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
-              Completed Scans
+      {/* 4 Uniform Minimalist Metric Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {[
+          {
+            label: "Completed Scans",
+            value: stats.total_sessions,
+            sub: "Saved sessions",
+            dot: "bg-zinc-400",
+          },
+          {
+            label: "Unique Tomatoes",
+            value: stats.total_tomatoes,
+            sub: "ByteTrack deduplicated",
+            dot: "bg-emerald-400",
+          },
+          {
+            label: "Marketable Yield",
+            value: `${stats.marketable_pct}%`,
+            sub: `${stats.total_ripe} Grade A fruit`,
+            dot: "bg-rose-500",
+          },
+          {
+            label: "Defect Rejects",
+            value: `${stats.spoiled_pct}%`,
+            sub: `${stats.total_spoiled} spoiled flagged`,
+            dot: "bg-violet-400",
+          },
+        ].map((kpi) => (
+          <div key={kpi.label} className="surface-card p-5">
+            <div className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+              <span className={`w-1.5 h-1.5 rounded-full ${kpi.dot}`} />
+              <span>{kpi.label}</span>
             </div>
-            <div className="text-3xl font-extrabold mt-1">{stats.total_sessions}</div>
-            <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Saved inspection reports
+            <div className="text-3xl font-semibold tracking-tight num-mono mt-2">
+              {kpi.value}
             </div>
-          </div>
-          <div className="w-11 h-11 rounded-2xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center">
-            <FileText className="w-5 h-5" />
-          </div>
-        </div>
-
-        <div className="glass-card p-5 flex items-start justify-between">
-          <div>
-            <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
-              Total Tomatoes Graded
-            </div>
-            <div className="text-3xl font-extrabold mt-1">{stats.total_tomatoes}</div>
-            <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Deduplicated unique fruit
-            </div>
-          </div>
-          <div className="w-11 h-11 rounded-2xl bg-teal-500/15 text-teal-500 flex items-center justify-center">
-            <Layers className="w-5 h-5" />
-          </div>
-        </div>
-
-        <div className="glass-card p-5 flex items-start justify-between border-orange-500/25">
-          <div>
-            <div className="text-xs font-bold uppercase tracking-wider text-orange-500">
-              Marketable Grade-A
-            </div>
-            <div className="text-3xl font-extrabold text-orange-500 mt-1">
-              {stats.marketable_pct}%
-            </div>
-            <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              {stats.total_ripe} ripe tomatoes ready
+            <div className="text-[11px] text-zinc-400 dark:text-zinc-500 mt-1">
+              {kpi.sub}
             </div>
           </div>
-          <div className="w-11 h-11 rounded-2xl bg-orange-500/15 text-orange-500 flex items-center justify-center">
-            <CheckCircle2 className="w-5 h-5" />
-          </div>
-        </div>
-
-        <div className="glass-card p-5 flex items-start justify-between border-purple-500/25">
-          <div>
-            <div className="text-xs font-bold uppercase tracking-wider text-purple-500">
-              Spoiled Reject Rate
-            </div>
-            <div className="text-3xl font-extrabold text-purple-500 mt-1">
-              {stats.spoiled_pct}%
-            </div>
-            <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              {stats.total_spoiled} defective fruit flagged
-            </div>
-          </div>
-          <div className="w-11 h-11 rounded-2xl bg-purple-500/15 text-purple-500 flex items-center justify-center">
-            <ShieldAlert className="w-5 h-5" />
-          </div>
-        </div>
+        ))}
       </div>
 
-      {/* Quick Studio Mode Launchers */}
+      {/* 3 Quiet Monochrome Studio Launchers */}
       <div className="grid md:grid-cols-3 gap-4">
-        {quickModes.map((m) => {
+        {launchCards.map((m) => {
           const Icon = m.icon;
           return (
             <button
               key={m.id}
               onClick={() => onNavigate(m.id)}
-              className="glass-card p-5 text-left group hover:border-emerald-500/50 hover:-translate-y-0.5 transition-all"
+              className="surface-card p-5 text-left group hover:border-zinc-400 dark:hover:border-white/20 transition-all"
             >
               <div className="flex items-center justify-between mb-3">
-                <div
-                  className={`w-10 h-10 rounded-xl bg-gradient-to-br ${m.accent} text-white flex items-center justify-center shadow-md`}
-                >
-                  <Icon className="w-5 h-5" />
+                <div className="w-9 h-9 rounded-xl surface-subtle flex items-center justify-center text-zinc-700 dark:text-zinc-200">
+                  <Icon className="w-4 h-4 stroke-[1.8]" />
                 </div>
-                <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition" />
+                <ArrowUpRight className="w-4 h-4 text-zinc-400 group-hover:text-zinc-900 dark:group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition" />
               </div>
-              <h3 className="font-bold text-sm mb-1">{m.title}</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+              <div className="font-semibold text-sm">{m.title}</div>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1 leading-relaxed">
                 {m.desc}
               </p>
             </button>
@@ -188,59 +153,62 @@ export default function DashboardView({
         })}
       </div>
 
-      {/* Interactive Recharts Row */}
-      <div className="grid lg:grid-cols-12 gap-5">
-        {/* Stacked Session Trend Bar Chart */}
-        <div className="lg:col-span-8 glass-card p-5">
+      {/* Charts Row */}
+      <div className="grid lg:grid-cols-12 gap-4">
+        <div className="lg:col-span-8 surface-card p-5">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h3 className="font-bold text-sm">Batch Ripeness Trend (Recent Sessions)</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Category counts recorded across your last 10 inspections
+              <h3 className="text-sm font-semibold">Recent Session Breakdown</h3>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                Last 10 recorded inspections
               </p>
             </div>
           </div>
 
-          <div className="h-64">
+          <div className="h-60">
             {recentTrend.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={recentTrend}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.18)" />
-                  <XAxis dataKey="name" stroke="#94a3b8" fontSize={12} />
-                  <YAxis stroke="#94a3b8" fontSize={12} allowDecimals={false} />
+                <BarChart data={recentTrend} barSize={22}>
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    vertical={false}
+                    stroke="rgba(161,161,170,0.12)"
+                  />
+                  <XAxis dataKey="name" stroke="#71717a" fontSize={11} tickLine={false} axisLine={false} />
+                  <YAxis stroke="#71717a" fontSize={11} allowDecimals={false} tickLine={false} axisLine={false} />
                   <Tooltip
+                    cursor={{ fill: "rgba(255,255,255,0.03)" }}
                     contentStyle={{
-                      backgroundColor: "#0f172a",
-                      borderColor: "#334155",
+                      backgroundColor: "#111114",
+                      borderColor: "rgba(255,255,255,0.08)",
                       borderRadius: "12px",
-                      color: "#f8fafc",
+                      color: "#f4f4f5",
                       fontSize: "12px",
                     }}
                   />
-                  <Bar dataKey="Unripe" stackId="a" fill={COLORS.unripe} radius={[0, 0, 0, 0]} />
-                  <Bar dataKey="Ripe" stackId="a" fill={COLORS.ripe} />
-                  <Bar dataKey="Overripe" stackId="a" fill={COLORS.overripe} />
-                  <Bar dataKey="Spoiled" stackId="a" fill={COLORS.spoiled} radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="Unripe" stackId="a" fill={TONES.unripe} />
+                  <Bar dataKey="Ripe" stackId="a" fill={TONES.ripe} />
+                  <Bar dataKey="Overripe" stackId="a" fill={TONES.overripe} />
+                  <Bar dataKey="Spoiled" stackId="a" fill={TONES.spoiled} radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             ) : (
-              <div className="h-full flex items-center justify-center text-xs text-slate-400">
-                Complete your first scan to populate session trend charts.
+              <div className="h-full flex items-center justify-center text-xs text-zinc-400">
+                Run an inspection to populate session telemetry
               </div>
             )}
           </div>
         </div>
 
-        {/* Cumulative Donut Chart */}
-        <div className="lg:col-span-4 glass-card p-5 flex flex-col justify-between">
+        <div className="lg:col-span-4 surface-card p-5 flex flex-col justify-between">
           <div>
-            <h3 className="font-bold text-sm">Cumulative Composition</h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Overall share across all {stats.total_tomatoes} fruit
+            <h3 className="text-sm font-semibold">Cumulative Ratio</h3>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              {stats.total_tomatoes} total fruit graded
             </p>
           </div>
 
-          <div className="h-48 my-2">
+          <div className="h-44 my-2">
             {cumulativePie.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
@@ -249,127 +217,112 @@ export default function DashboardView({
                     dataKey="value"
                     nameKey="name"
                     innerRadius={48}
-                    outerRadius={74}
-                    paddingAngle={3}
+                    outerRadius={68}
+                    paddingAngle={2}
+                    stroke="none"
                   >
                     {cumulativePie.map((entry) => (
                       <Cell key={entry.name} fill={entry.color} />
                     ))}
                   </Pie>
-                  <Tooltip />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: "#111114",
+                      borderColor: "rgba(255,255,255,0.08)",
+                      borderRadius: "10px",
+                      fontSize: "11px",
+                      color: "#f4f4f5",
+                    }}
+                  />
                 </PieChart>
               </ResponsiveContainer>
             ) : (
-              <div className="h-full flex items-center justify-center text-xs text-slate-400">
-                No graded fruit yet
+              <div className="h-full flex items-center justify-center text-xs text-zinc-400">
+                No data yet
               </div>
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-2 text-xs">
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-              <span>Unripe: {stats.total_unripe}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-orange-500" />
-              <span>Ripe: {stats.total_ripe}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />
-              <span>Overripe: {stats.total_overripe}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-purple-500" />
-              <span>Spoiled: {stats.total_spoiled}</span>
-            </div>
+          <div className="grid grid-cols-2 gap-2.5 pt-3 border-t border-zinc-200/70 dark:border-white/[0.06] text-xs num-mono">
+            {[
+              { name: "Unripe", val: stats.total_unripe, dot: "bg-emerald-400" },
+              { name: "Ripe", val: stats.total_ripe, dot: "bg-rose-500" },
+              { name: "Overripe", val: stats.total_overripe, dot: "bg-amber-400" },
+              { name: "Spoiled", val: stats.total_spoiled, dot: "bg-violet-400" },
+            ].map((item) => (
+              <div key={item.name} className="flex items-center justify-between">
+                <span className="flex items-center gap-1.5 text-zinc-500 dark:text-zinc-400">
+                  <span className={`w-1.5 h-1.5 rounded-full ${item.dot}`} />
+                  {item.name}
+                </span>
+                <span className="font-medium">{item.val}</span>
+              </div>
+            ))}
           </div>
         </div>
       </div>
 
-      {/* Latest 5 Reports Preview */}
-      <div className="glass-card p-5">
+      {/* Recent Scans List (Click any row to open modal) */}
+      <div className="surface-card p-5">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h3 className="font-bold text-sm">Recent Inspection Reports</h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Preview snapshot details in-app or download the single-page A4 PDF
+            <h3 className="text-sm font-semibold">Recent Inspections</h3>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              Click any row to preview snapshot and report metrics
             </p>
           </div>
           <button
             onClick={() => onNavigate("history")}
-            className="text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline"
+            className="text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:underline"
           >
-            View All Reports
+            All Reports
           </button>
         </div>
 
         {history.length === 0 ? (
-          <div className="py-8 text-center text-xs text-slate-400">
-            No inspection reports recorded yet.
+          <div className="py-8 text-center text-xs text-zinc-400">
+            No inspections recorded yet.
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="w-full text-left text-xs num-mono">
               <thead>
-                <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-400 uppercase">
-                  <th className="py-2.5 pr-3">Session</th>
-                  <th className="py-2.5 px-3">Date &amp; Time</th>
+                <tr className="border-b border-zinc-200/80 dark:border-white/[0.06] text-zinc-400 font-medium">
+                  <th className="py-2.5 pr-3">ID</th>
+                  <th className="py-2.5 px-3">Date</th>
                   <th className="py-2.5 px-3">Mode</th>
-                  <th className="py-2.5 px-3">Setting</th>
+                  <th className="py-2.5 px-3">Environment</th>
                   <th className="py-2.5 px-3">Total</th>
-                  <th className="py-2.5 px-3">Breakdown (U / R / O / S)</th>
-                  <th className="py-2.5 pl-3 text-right">Actions</th>
+                  <th className="py-2.5 px-3">Unripe / Ripe / Over / Spoil</th>
+                  <th className="py-2.5 pl-3 text-right">PDF</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800/80">
-                {history.slice(0, 5).map((item) => (
+              <tbody className="divide-y divide-zinc-200/60 dark:divide-white/[0.04]">
+                {history.slice(0, 6).map((item) => (
                   <tr
                     key={item.session_id}
-                    className="hover:bg-slate-100/70 dark:hover:bg-obsidian-800/50 transition"
+                    onClick={() => onOpenReportModal(item)}
+                    className="cursor-pointer hover:bg-zinc-100/80 dark:hover:bg-white/[0.03] transition"
                   >
-                    <td className="py-3 pr-3 font-bold">#{item.session_id}</td>
-                    <td className="py-3 px-3 text-slate-500 dark:text-slate-400">
-                      {item.created_at}
+                    <td className="py-3 pr-3 font-semibold">#{item.session_id}</td>
+                    <td className="py-3 px-3 text-zinc-500">{item.created_at}</td>
+                    <td className="py-3 px-3">{item.scan_mode}</td>
+                    <td className="py-3 px-3 text-zinc-500">{item.environment}</td>
+                    <td className="py-3 px-3 font-semibold">{item.total_count}</td>
+                    <td className="py-3 px-3 text-zinc-500 dark:text-zinc-400">
+                      {item.counts.unripe} / {item.counts.ripe} / {item.counts.overripe} / {item.counts.spoiled}
                     </td>
-                    <td className="py-3 px-3 font-medium">{item.scan_mode}</td>
-                    <td className="py-3 px-3 text-slate-500 dark:text-slate-400">
-                      {item.environment}
-                    </td>
-                    <td className="py-3 px-3 font-extrabold text-sm">{item.total_count}</td>
-                    <td className="py-3 px-3">
-                      <div className="flex items-center gap-1.5">
-                        <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 font-bold">
-                          {item.counts.unripe}
-                        </span>
-                        <span className="px-2 py-0.5 rounded-full bg-orange-500/15 text-orange-500 font-bold">
-                          {item.counts.ripe}
-                        </span>
-                        <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-500 font-bold">
-                          {item.counts.overripe}
-                        </span>
-                        <span className="px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-500 font-bold">
-                          {item.counts.spoiled}
-                        </span>
-                      </div>
-                    </td>
-                    <td className="py-3 pl-3 text-right">
-                      <div className="inline-flex items-center gap-2">
-                        <button
-                          onClick={() => onOpenReportModal(item)}
-                          className="px-2.5 py-1.5 rounded-lg bg-slate-200/80 dark:bg-obsidian-800 hover:bg-emerald-500/20 hover:text-emerald-400 font-semibold inline-flex items-center gap-1 transition"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                          <span>Preview</span>
-                        </button>
-                        <a
-                          href={item.pdf_download_url}
-                          className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold inline-flex items-center gap-1 transition"
-                        >
-                          <Download className="w-3.5 h-3.5" />
-                          <span>PDF</span>
-                        </a>
-                      </div>
+                    <td
+                      className="py-3 pl-3 text-right"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <a
+                        href={item.pdf_download_url}
+                        className="px-2.5 py-1 btn-secondary-clean text-[11px] inline-flex items-center gap-1"
+                      >
+                        <Download className="w-3 h-3" />
+                        <span>PDF</span>
+                      </a>
                     </td>
                   </tr>
                 ))}

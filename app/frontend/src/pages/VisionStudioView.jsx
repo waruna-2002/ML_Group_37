@@ -7,9 +7,8 @@ import {
   Image as ImageIcon,
   Play,
   Sliders,
-  Sparkles,
   Square,
-  UploadCloud,
+  Upload,
   Video,
 } from "lucide-react";
 import {
@@ -24,22 +23,21 @@ import {
   YAxis,
 } from "recharts";
 
-const COLORS = {
-  unripe: "#10b981",
-  ripe: "#f97316",
-  overripe: "#f59e0b",
-  spoiled: "#a855f7",
+const TONES = {
+  unripe: "#34d399",
+  ripe: "#f43f5e",
+  overripe: "#fbbf24",
+  spoiled: "#a78bfa",
 };
 
-const BADGE_STYLES = {
-  unripe: "bg-emerald-500/15 text-emerald-400 border-emerald-500/40",
-  ripe: "bg-orange-500/15 text-orange-400 border-orange-500/40",
-  overripe: "bg-amber-500/15 text-amber-400 border-amber-500/40",
-  spoiled: "bg-purple-500/15 text-purple-400 border-purple-500/40",
+const DOTS = {
+  unripe: "bg-emerald-400",
+  ripe: "bg-rose-500",
+  overripe: "bg-amber-400",
+  spoiled: "bg-violet-400",
 };
 
-// AI Vision Studio supporting pre-scan camera aiming, video live streaming, photo Grad-CAM,
-// cropped tomato thumbnail feed, and live Recharts donut + time-series graphs.
+// Distraction-free monochrome Vision Studio HUD for Live Camera, Video Stream, and Photo CAM
 export default function VisionStudioView({
   mode = "live",
   onModeChange,
@@ -50,32 +48,25 @@ export default function VisionStudioView({
   const [threshold, setThreshold] = useState(defaultThreshold);
   const [facingMode, setFacingMode] = useState("environment");
 
-  // Camera & active session states
   const [cameraPreviewOn, setCameraPreviewOn] = useState(false);
   const [isTrackingLive, setIsTrackingLive] = useState(false);
   const [isVideoStreaming, setIsVideoStreaming] = useState(false);
   const [isPhotoLoading, setIsPhotoLoading] = useState(false);
 
-  // Visual output & live metrics states
   const [annotatedB64, setAnnotatedB64] = useState("");
   const [gradcamB64, setGradcamB64] = useState("");
-  const [photoViewMode, setPhotoViewMode] = useState("boxes"); // boxes | gradcam | split
+  const [photoViewMode, setPhotoViewMode] = useState("boxes");
   const [counts, setCounts] = useState({ unripe: 0, ripe: 0, overripe: 0, spoiled: 0 });
   const [totalCount, setTotalCount] = useState(0);
   const [recentCrops, setRecentCrops] = useState([]);
   const [timeline, setTimeline] = useState([]);
-  const [fpsText, setFpsText] = useState("Standby");
+  const [fpsText, setFpsText] = useState("Idle");
   const [videoProgress, setVideoProgress] = useState(0);
-  const [statusBanner, setStatusBanner] = useState(
-    "Aim camera or drop media to start automated tomato counting and 4-stage grading."
-  );
   const [latestReport, setLatestReport] = useState(null);
 
-  // Selected files for Video and Photo tabs
   const [videoFile, setVideoFile] = useState(null);
   const [photoFile, setPhotoFile] = useState(null);
 
-  // Refs for low-latency camera frame loop and SSE connection
   const videoElRef = useRef(null);
   const canvasRef = useRef(null);
   const streamRef = useRef(null);
@@ -91,13 +82,10 @@ export default function VisionStudioView({
     thresholdRef.current = threshold;
   }, [threshold]);
 
-  // Clean up hardware camera tracks and EventSource on unmount
   useEffect(() => {
     return () => {
       stopHardwareCamera();
-      if (eventSourceRef.current) {
-        eventSourceRef.current.close();
-      }
+      if (eventSourceRef.current) eventSourceRef.current.close();
     };
   }, []);
 
@@ -112,25 +100,14 @@ export default function VisionStudioView({
     stepCounterRef.current = 0;
   };
 
-  const pushTimelinePoint = (newTotal, newCounts) => {
+  const pushTimelinePoint = (newTotal) => {
     stepCounterRef.current += 1;
     const step = stepCounterRef.current;
-    setTimeline((prev) => {
-      const next = [
-        ...prev,
-        {
-          t: `F${step}`,
-          Total: newTotal,
-          Ripe: newCounts.ripe || 0,
-          Spoiled: newCounts.spoiled || 0,
-        },
-      ];
-      return next.slice(-28);
-    });
+    setTimeline((prev) => [...prev, { t: `${step}`, Total: newTotal }].slice(-30));
   };
 
   // -------------------------------------------------------------------------
-  // Mode 1: Pre-Scan Camera Preview + Live ByteTrack AI Scanning
+  // Mode 1: Live Camera Preview & ByteTrack AI Tracking
   // -------------------------------------------------------------------------
   const stopHardwareCamera = () => {
     trackingActiveRef.current = false;
@@ -140,15 +117,13 @@ export default function VisionStudioView({
       streamRef.current.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
     }
-    if (videoElRef.current) {
-      videoElRef.current.srcObject = null;
-    }
+    if (videoElRef.current) videoElRef.current.srcObject = null;
   };
 
   const openCameraPreview = async (requestedFacing = facingMode) => {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       alert(
-        "Browser blocked camera access on insecure HTTP. Run server with --https when connecting from a mobile phone over Wi-Fi."
+        "Camera access requires localhost or HTTPS. Run server with --https when connecting from a mobile phone."
       );
       return false;
     }
@@ -169,11 +144,10 @@ export default function VisionStudioView({
       }
       setCameraPreviewOn(true);
       setAnnotatedB64("");
-      setFpsText("Lens Preview Ready");
-      setStatusBanner("Camera preview active. Aim at tomato plants or crate, then click Start AI Tracking.");
+      setFpsText("Lens Ready");
       return true;
     } catch (err) {
-      alert("Could not open camera lens: " + err.message);
+      alert("Camera permission error: " + err.message);
       return false;
     }
   };
@@ -198,7 +172,7 @@ export default function VisionStudioView({
 
     const resp = await fetch("/api/live/start", { method: "POST", body: fd });
     if (!resp.ok) {
-      alert("Failed to initialize live ByteTrack session.");
+      alert("Failed to initialize live tracking session.");
       return;
     }
     const data = await resp.json();
@@ -206,7 +180,6 @@ export default function VisionStudioView({
     trackingActiveRef.current = true;
     setIsTrackingLive(true);
     lastFrameTimeRef.current = performance.now();
-    setStatusBanner("Live ByteTrack AI active. Pan steadily in one direction to avoid recounting.");
     pumpCameraFrame();
   };
 
@@ -246,11 +219,11 @@ export default function VisionStudioView({
             setCounts(payload.counts);
             setTotalCount(payload.total_count);
             if (payload.recent_crops) setRecentCrops(payload.recent_crops);
-            pushTimelinePoint(payload.total_count, payload.counts);
-            setFpsText(`${fps} FPS | Frame #${payload.frames_processed}`);
+            pushTimelinePoint(payload.total_count);
+            setFpsText(`${fps} FPS / F${payload.frames_processed}`);
           }
         } catch (_err) {
-          // Ignore transient Wi-Fi packet drop
+          // Continue on transient frame drop
         }
 
         if (trackingActiveRef.current) {
@@ -268,9 +241,7 @@ export default function VisionStudioView({
     stopHardwareCamera();
     if (!activeId) return;
 
-    setFpsText("Compiling PDF...");
-    setStatusBanner("Finalizing deduplicated counts and generating single-page A4 PDF report...");
-
+    setFpsText("Saving...");
     const fd = new FormData();
     fd.append("live_id", activeId);
     const resp = await fetch("/api/live/stop", { method: "POST", body: fd });
@@ -279,25 +250,23 @@ export default function VisionStudioView({
       setLatestReport(report);
       setCounts(report.counts);
       setTotalCount(report.total_count);
-      setFpsText(`Saved #${report.session_id}`);
-      setStatusBanner(`Live scan #${report.session_id} saved (${report.total_count} unique tomatoes).`);
+      setFpsText(`Report #${report.session_id}`);
       onReportGenerated(report);
     }
   };
 
   // -------------------------------------------------------------------------
-  // Mode 2: Uploaded Video Live Frame-by-Frame Stream
+  // Mode 2: Uploaded Video Live Stream
   // -------------------------------------------------------------------------
   const startVideoStream = async () => {
     if (!videoFile) {
-      alert("Select or drop a recorded tomato video clip first.");
+      alert("Choose a video file first.");
       return;
     }
     resetMetrics();
     setIsVideoStreaming(true);
     setVideoProgress(0);
     setFpsText("Uploading...");
-    setStatusBanner("Uploading video clip for frame-synchronized ByteTrack streaming...");
 
     const fd = new FormData();
     fd.append("environment", environment);
@@ -306,14 +275,13 @@ export default function VisionStudioView({
 
     const res = await fetch("/api/video/upload", { method: "POST", body: fd });
     if (!res.ok) {
-      alert("Could not upload video clip.");
+      alert("Video upload failed.");
       setIsVideoStreaming(false);
-      setFpsText("Standby");
+      setFpsText("Idle");
       return;
     }
     const { job_id } = await res.json();
     videoJobIdRef.current = job_id;
-    setStatusBanner("Streaming live annotated playback and counting unique tomatoes...");
 
     const es = new EventSource(`/api/video/stream/${job_id}`);
     eventSourceRef.current = es;
@@ -326,8 +294,8 @@ export default function VisionStudioView({
         setTotalCount(msg.total_count);
         setVideoProgress(msg.progress);
         if (msg.recent_crops) setRecentCrops(msg.recent_crops);
-        pushTimelinePoint(msg.total_count, msg.counts);
-        setFpsText(`Streaming ${msg.progress}%`);
+        pushTimelinePoint(msg.total_count);
+        setFpsText(`${msg.progress}%`);
       } else if (msg.type === "complete") {
         es.close();
         eventSourceRef.current = null;
@@ -337,8 +305,7 @@ export default function VisionStudioView({
         setLatestReport(msg.report);
         setCounts(msg.report.counts);
         setTotalCount(msg.report.total_count);
-        setFpsText(`Completed #${msg.report.session_id}`);
-        setStatusBanner(`Video stream complete. Single-page PDF report #${msg.report.session_id} ready.`);
+        setFpsText(`Report #${msg.report.session_id}`);
         onReportGenerated(msg.report);
       }
     };
@@ -353,23 +320,21 @@ export default function VisionStudioView({
 
   const stopVideoStreamEarly = async () => {
     if (!videoJobIdRef.current) return;
-    setStatusBanner("Stopping video stream and building PDF report...");
     await fetch(`/api/video/stop/${videoJobIdRef.current}`, { method: "POST" });
   };
 
   // -------------------------------------------------------------------------
-  // Mode 3: Still Photo Inspection & Grad-CAM Split View
+  // Mode 3: Still Photo & Grad-CAM
   // -------------------------------------------------------------------------
   const analyzePhoto = async () => {
     if (!photoFile) {
-      alert("Select or drop a tomato photo first.");
+      alert("Choose a photo file first.");
       return;
     }
     resetMetrics();
     setIsPhotoLoading(true);
     setPhotoViewMode("boxes");
-    setFpsText("Analyzing...");
-    setStatusBanner("Running detection, 4-stage grading, and report compilation...");
+    setFpsText("Grading...");
 
     const fd = new FormData();
     fd.append("environment", environment);
@@ -380,7 +345,7 @@ export default function VisionStudioView({
     setIsPhotoLoading(false);
     if (!res.ok) {
       alert("Photo inspection failed.");
-      setFpsText("Error");
+      setFpsText("Idle");
       return;
     }
     const data = await res.json();
@@ -389,16 +354,15 @@ export default function VisionStudioView({
     if (data.recent_crops) setRecentCrops(data.recent_crops);
     setCounts(data.report.counts);
     setTotalCount(data.report.total_count);
-    pushTimelinePoint(data.report.total_count, data.report.counts);
+    pushTimelinePoint(data.report.total_count);
     setLatestReport(data.report);
-    setFpsText(`Graded #${data.report.session_id}`);
-    setStatusBanner(`Photo graded (${data.report.total_count} tomatoes). Single-page PDF ready.`);
+    setFpsText(`Report #${data.report.session_id}`);
     onReportGenerated(data.report);
   };
 
   const switchModeSafe = (target) => {
     if (isTrackingLive || isVideoStreaming) {
-      alert("Stop the active scan before switching studio tabs.");
+      alert("Stop the active scan before switching modes.");
       return;
     }
     if (cameraPreviewOn && target !== "live") {
@@ -408,226 +372,182 @@ export default function VisionStudioView({
   };
 
   const pieData = [
-    { name: "Unripe", value: counts.unripe, color: COLORS.unripe },
-    { name: "Ripe", value: counts.ripe, color: COLORS.ripe },
-    { name: "Overripe", value: counts.overripe, color: COLORS.overripe },
-    { name: "Spoiled", value: counts.spoiled, color: COLORS.spoiled },
+    { name: "Unripe", value: counts.unripe, color: TONES.unripe },
+    { name: "Ripe", value: counts.ripe, color: TONES.ripe },
+    { name: "Overripe", value: counts.overripe, color: TONES.overripe },
+    { name: "Spoiled", value: counts.spoiled, color: TONES.spoiled },
   ].filter((d) => d.value > 0);
 
   return (
-    <div className="space-y-5">
-      {/* Top Studio Status Banner */}
-      <div className="glass-card px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 text-xs font-medium text-slate-600 dark:text-slate-300">
-          <Sparkles className="w-4 h-4 text-emerald-500 shrink-0" />
-          <span>{statusBanner}</span>
-        </div>
-
-        {latestReport && (
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => onReportGenerated(latestReport)}
-              className="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-200/80 dark:bg-obsidian-800 hover:bg-emerald-500/20 hover:text-emerald-400 inline-flex items-center gap-1.5 transition"
-            >
-              <Eye className="w-3.5 h-3.5" />
-              <span>Report Modal</span>
-            </button>
-            <a
-              href={latestReport.pdf_download_url}
-              className="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white inline-flex items-center gap-1.5 transition"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>Download PDF</span>
-            </a>
-          </div>
-        )}
-      </div>
-
-      {/* Main 12-Column Studio Grid */}
-      <div className="grid xl:grid-cols-12 gap-5 items-start">
-        {/* Left 8 Columns: Controls + Cinema Viewport + Live Cropped Thumbnails Strip */}
-        <div className="xl:col-span-8 space-y-4">
-          <div className="glass-card p-4 sm:p-5 space-y-4">
-            {/* Mode Switcher + Global Parameters */}
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 border-b border-slate-200/80 dark:border-slate-800">
-              <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-obsidian-800">
-                {[
-                  { id: "live", label: "Live Camera", icon: Camera },
-                  { id: "video", label: "Video Stream", icon: Film },
-                  { id: "photo", label: "Photo & CAM", icon: ImageIcon },
-                ].map((t) => {
-                  const Icon = t.icon;
-                  const active = mode === t.id;
-                  return (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => switchModeSafe(t.id)}
-                      className={`px-3 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition ${
-                        active
-                          ? "bg-white dark:bg-obsidian-900 text-emerald-600 dark:text-emerald-400 shadow-sm"
-                          : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
-                      }`}
-                    >
-                      <Icon className="w-3.5 h-3.5" />
-                      <span>{t.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Environment & Cost-Sensitive Threshold Controls */}
-              <div className="flex flex-wrap items-center gap-3">
-                <select
-                  value={environment}
-                  onChange={(e) => setEnvironment(e.target.value)}
-                  className="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-obsidian-800 border border-slate-200 dark:border-slate-700 focus:outline-none"
-                >
-                  <option value="Farm / On-Vine">Farm / On-Vine Plants</option>
-                  <option value="Harvested Batch">Harvested Crate / Table</option>
-                </select>
-
-                <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-obsidian-800 border border-slate-200 dark:border-slate-700">
-                  <Sliders className="w-3.5 h-3.5 text-purple-400" />
-                  <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-300">
-                    Spoil Thresh: <strong className="text-purple-400">{threshold.toFixed(2)}</strong>
-                  </span>
-                  <input
-                    type="range"
-                    min="0.20"
-                    max="0.80"
-                    step="0.05"
-                    value={threshold}
-                    onChange={(e) => setThreshold(parseFloat(e.target.value))}
-                    className="w-24 accent-emerald-500"
-                  />
-                </div>
-              </div>
+    <div className="grid xl:grid-cols-12 gap-5 items-start">
+      {/* Left 8 Columns: Unified Toolbar + Clean Optical Viewport + Crop Tray */}
+      <div className="xl:col-span-8 space-y-4">
+        <div className="surface-card p-4 sm:p-5 space-y-4">
+          {/* Unified Single-Row Precision Control Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            {/* Segmented Mode Pill */}
+            <div className="inline-flex p-1 rounded-xl surface-subtle">
+              {[
+                { id: "live", label: "Live", icon: Camera },
+                { id: "video", label: "Video", icon: Film },
+                { id: "photo", label: "Photo", icon: ImageIcon },
+              ].map((t) => {
+                const Icon = t.icon;
+                const active = mode === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => switchModeSafe(t.id)}
+                    className={`px-3.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition ${
+                      active
+                        ? "bg-white dark:bg-carbon-800 text-zinc-900 dark:text-white shadow-xs"
+                        : "text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200"
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5" />
+                    <span>{t.label}</span>
+                  </button>
+                );
+              })}
             </div>
 
-            {/* Mode-Specific Action Toolbar */}
-            {mode === "live" && (
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <select
-                  value={facingMode}
-                  onChange={(e) => handleFacingChange(e.target.value)}
-                  disabled={isTrackingLive}
-                  className="px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-obsidian-800 border border-slate-200 dark:border-slate-700 focus:outline-none"
-                >
-                  <option value="environment">Mobile Back Camera (Farm Lens)</option>
-                  <option value="user">Laptop Webcam / Front Lens</option>
-                </select>
+            {/* Environment & Threshold Controls */}
+            <div className="flex flex-wrap items-center gap-2.5">
+              <select
+                value={environment}
+                onChange={(e) => setEnvironment(e.target.value)}
+                className="px-3 py-1.5 rounded-xl text-xs font-medium surface-subtle focus:outline-none"
+              >
+                <option value="Farm / On-Vine">On-Vine (Farm)</option>
+                <option value="Harvested Batch">Harvested Batch</option>
+              </select>
 
-                <div className="flex flex-wrap items-center gap-2.5">
-                  {!cameraPreviewOn && !isTrackingLive && (
-                    <button
-                      type="button"
-                      onClick={() => openCameraPreview(facingMode)}
-                      className="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-200 dark:bg-obsidian-800 hover:bg-slate-300 dark:hover:bg-slate-700 inline-flex items-center gap-2 transition"
-                    >
-                      <Video className="w-4 h-4 text-emerald-500" />
-                      <span>Preview &amp; Aim Camera</span>
-                    </button>
-                  )}
-
-                  {!isTrackingLive ? (
-                    <button
-                      type="button"
-                      onClick={startLiveAiTracking}
-                      className="px-5 py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-lg shadow-emerald-600/25 inline-flex items-center gap-2 transition"
-                    >
-                      <Play className="w-4 h-4" />
-                      <span>Start AI Tracking</span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={stopLiveAndGenerateReport}
-                      className="px-5 py-2.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white shadow-lg shadow-rose-600/25 inline-flex items-center gap-2 transition"
-                    >
-                      <Square className="w-4 h-4" />
-                      <span>Stop &amp; Generate PDF Report</span>
-                    </button>
-                  )}
-                </div>
+              <div className="flex items-center gap-2 px-3 py-1.5 surface-subtle text-xs">
+                <Sliders className="w-3.5 h-3.5 text-zinc-400" />
+                <span className="text-zinc-500 dark:text-zinc-400">Thresh</span>
+                <span className="font-mono font-semibold w-8">{threshold.toFixed(2)}</span>
+                <input
+                  type="range"
+                  min="0.20"
+                  max="0.80"
+                  step="0.05"
+                  value={threshold}
+                  onChange={(e) => setThreshold(parseFloat(e.target.value))}
+                  className="w-20 accent-zinc-900 dark:accent-zinc-200"
+                />
               </div>
-            )}
+            </div>
+          </div>
 
-            {mode === "video" && (
-              <div className="space-y-3">
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                  <label className="flex-1 cursor-pointer rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-emerald-500/60 bg-slate-50/70 dark:bg-obsidian-800/50 px-4 py-3 flex items-center gap-3 transition">
-                    <UploadCloud className="w-5 h-5 text-emerald-500 shrink-0" />
-                    <div className="min-w-0">
-                      <div className="text-xs font-bold truncate">
-                        {videoFile
-                          ? `${videoFile.name} (${(videoFile.size / (1024 * 1024)).toFixed(2)} MB)`
-                          : "Drop recorded farm or sorting video (.mp4, .mov, .avi, .webm)"}
-                      </div>
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                        Streams live frame-by-frame with ByteTrack deduplicated counters
-                      </div>
-                    </div>
-                    <input
-                      type="file"
-                      accept="video/*"
-                      className="hidden"
-                      onChange={(e) => e.target.files?.[0] && setVideoFile(e.target.files[0])}
-                    />
-                  </label>
+          {/* Mode Action Strip */}
+          {mode === "live" && (
+            <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-zinc-200/70 dark:border-white/[0.06]">
+              <select
+                value={facingMode}
+                onChange={(e) => handleFacingChange(e.target.value)}
+                disabled={isTrackingLive}
+                className="px-3 py-2 rounded-xl text-xs font-medium surface-subtle focus:outline-none"
+              >
+                <option value="environment">Mobile Back Lens (Environment)</option>
+                <option value="user">Laptop Webcam / Front Lens</option>
+              </select>
 
-                  {!isVideoStreaming ? (
-                    <button
-                      type="button"
-                      onClick={startVideoStream}
-                      className="px-5 py-3 rounded-xl text-xs font-bold bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-lg shadow-emerald-600/25 inline-flex items-center justify-center gap-2 shrink-0 transition"
-                    >
-                      <Play className="w-4 h-4" />
-                      <span>Play &amp; Count Live</span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={stopVideoStreamEarly}
-                      className="px-5 py-3 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white shadow-lg shadow-rose-600/25 inline-flex items-center justify-center gap-2 shrink-0 transition"
-                    >
-                      <Square className="w-4 h-4" />
-                      <span>Stop &amp; Build PDF</span>
-                    </button>
-                  )}
-                </div>
+              <div className="flex items-center gap-2">
+                {!cameraPreviewOn && !isTrackingLive && (
+                  <button
+                    type="button"
+                    onClick={() => openCameraPreview(facingMode)}
+                    className="px-3.5 py-2 btn-secondary-clean text-xs inline-flex items-center gap-1.5"
+                  >
+                    <Video className="w-3.5 h-3.5" />
+                    <span>Aim Camera</span>
+                  </button>
+                )}
 
-                {(isVideoStreaming || videoProgress > 0) && (
-                  <div className="space-y-1">
-                    <div className="flex justify-between text-[11px] font-semibold text-slate-400">
-                      <span>Live Stream Playback</span>
-                      <span>{videoProgress}%</span>
-                    </div>
-                    <div className="h-2 rounded-full bg-slate-200 dark:bg-obsidian-800 overflow-hidden">
-                      <div
-                        className="h-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-200"
-                        style={{ width: `${videoProgress}%` }}
-                      />
-                    </div>
-                  </div>
+                {!isTrackingLive ? (
+                  <button
+                    type="button"
+                    onClick={startLiveAiTracking}
+                    className="px-4 py-2 btn-primary-clean text-xs inline-flex items-center gap-1.5"
+                  >
+                    <Play className="w-3.5 h-3.5" />
+                    <span>Start Tracking</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={stopLiveAndGenerateReport}
+                    className="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white inline-flex items-center gap-1.5 transition"
+                  >
+                    <Square className="w-3.5 h-3.5" />
+                    <span>Stop &amp; Save Report</span>
+                  </button>
                 )}
               </div>
-            )}
+            </div>
+          )}
 
-            {mode === "photo" && (
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                <label className="flex-1 cursor-pointer rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-emerald-500/60 bg-slate-50/70 dark:bg-obsidian-800/50 px-4 py-3 flex items-center gap-3 transition">
-                  <UploadCloud className="w-5 h-5 text-emerald-500 shrink-0" />
-                  <div className="min-w-0">
-                    <div className="text-xs font-bold truncate">
-                      {photoFile
-                        ? `${photoFile.name} (${(photoFile.size / 1024).toFixed(0)} KB)`
-                        : "Drop single or batch tomato photo (.jpg, .png, .webp)"}
-                    </div>
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                      Supports detection bounding boxes and CNN Grad-CAM visual heatmaps
-                    </div>
-                  </div>
+          {mode === "video" && (
+            <div className="space-y-2.5 pt-2 border-t border-zinc-200/70 dark:border-white/[0.06]">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                <label className="flex-1 cursor-pointer px-3.5 py-2.5 rounded-xl border border-dashed border-zinc-300 dark:border-white/15 hover:border-zinc-500 dark:hover:border-white/30 surface-subtle flex items-center gap-2.5 transition">
+                  <Upload className="w-4 h-4 text-zinc-400 shrink-0" />
+                  <span className="text-xs truncate text-zinc-600 dark:text-zinc-300">
+                    {videoFile
+                      ? `${videoFile.name} (${(videoFile.size / (1024 * 1024)).toFixed(1)} MB)`
+                      : "Select or drop video file (.mp4, .mov, .avi, .webm)"}
+                  </span>
+                  <input
+                    type="file"
+                    accept="video/*"
+                    className="hidden"
+                    onChange={(e) => e.target.files?.[0] && setVideoFile(e.target.files[0])}
+                  />
+                </label>
+
+                {!isVideoStreaming ? (
+                  <button
+                    type="button"
+                    onClick={startVideoStream}
+                    className="px-4 py-2.5 btn-primary-clean text-xs inline-flex items-center justify-center gap-1.5 shrink-0"
+                  >
+                    <Play className="w-3.5 h-3.5" />
+                    <span>Play &amp; Count</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={stopVideoStreamEarly}
+                    className="px-4 py-2.5 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white inline-flex items-center justify-center gap-1.5 shrink-0 transition"
+                  >
+                    <Square className="w-3.5 h-3.5" />
+                    <span>Stop &amp; Save</span>
+                  </button>
+                )}
+              </div>
+
+              {(isVideoStreaming || videoProgress > 0) && (
+                <div className="h-1 rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden">
+                  <div
+                    className="h-full bg-zinc-900 dark:bg-zinc-200 transition-all duration-200"
+                    style={{ width: `${videoProgress}%` }}
+                  />
+                </div>
+              )}
+            </div>
+          )}
+
+          {mode === "photo" && (
+            <div className="space-y-2.5 pt-2 border-t border-zinc-200/70 dark:border-white/[0.06]">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                <label className="flex-1 cursor-pointer px-3.5 py-2.5 rounded-xl border border-dashed border-zinc-300 dark:border-white/15 hover:border-zinc-500 dark:hover:border-white/30 surface-subtle flex items-center gap-2.5 transition">
+                  <Upload className="w-4 h-4 text-zinc-400 shrink-0" />
+                  <span className="text-xs truncate text-zinc-600 dark:text-zinc-300">
+                    {photoFile
+                      ? `${photoFile.name} (${(photoFile.size / 1024).toFixed(0)} KB)`
+                      : "Select or drop tomato photo (.jpg, .png, .webp)"}
+                  </span>
                   <input
                     type="file"
                     accept="image/*"
@@ -640,293 +560,301 @@ export default function VisionStudioView({
                   type="button"
                   disabled={isPhotoLoading}
                   onClick={analyzePhoto}
-                  className="px-5 py-3 rounded-xl text-xs font-bold bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-lg shadow-emerald-600/25 disabled:opacity-50 shrink-0 transition"
+                  className="px-4 py-2.5 btn-primary-clean text-xs shrink-0"
                 >
-                  {isPhotoLoading ? "Grading Photo..." : "Analyze & Build PDF"}
+                  {isPhotoLoading ? "Grading..." : "Analyze Photo"}
                 </button>
               </div>
-            )}
 
-            {/* Grad-CAM View Switcher when heatmap is available */}
-            {mode === "photo" && gradcamB64 && (
-              <div className="flex items-center gap-2 pt-1">
-                {[
-                  { id: "boxes", label: "Bounding Boxes" },
-                  { id: "gradcam", label: "Grad-CAM Heatmap" },
-                  { id: "split", label: "Side-by-Side Compare" },
-                ].map((v) => (
-                  <button
-                    key={v.id}
-                    type="button"
-                    onClick={() => setPhotoViewMode(v.id)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
-                      photoViewMode === v.id
-                        ? "bg-emerald-600 text-white"
-                        : "bg-slate-200/70 dark:bg-obsidian-800 text-slate-500 dark:text-slate-300"
-                    }`}
-                  >
-                    {v.label}
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {/* Cinema AI Viewport */}
-            <div className="relative rounded-2xl overflow-hidden bg-obsidian-950 border border-slate-800 min-h-[380px] sm:min-h-[430px] flex items-center justify-center">
-              {/* Floating HUD Status Pills */}
-              <div className="absolute top-3 left-3 right-3 z-10 flex items-center justify-between pointer-events-none">
-                <div className="px-3 py-1 rounded-full bg-black/70 backdrop-blur-md border border-white/10 text-[11px] font-bold text-slate-100 flex items-center gap-2">
-                  <span
-                    className={`w-2 h-2 rounded-full ${
-                      isTrackingLive || isVideoStreaming
-                        ? "bg-rose-500 animate-ping"
-                        : cameraPreviewOn
-                        ? "bg-emerald-400"
-                        : "bg-slate-500"
-                    }`}
-                  />
-                  <span>
-                    {isTrackingLive
-                      ? "LIVE BYTETRACK AI"
-                      : isVideoStreaming
-                      ? "VIDEO STREAM AI"
-                      : cameraPreviewOn
-                      ? "CAMERA AIM PREVIEW"
-                      : "VISION VIEWPORT"}
-                  </span>
-                </div>
-
-                <div className="px-3 py-1 rounded-full bg-black/70 backdrop-blur-md border border-white/10 text-[11px] font-mono text-emerald-300">
-                  {fpsText}
-                </div>
-              </div>
-
-              {/* Raw Camera Video Element (visible during Pre-Scan Aiming, hidden once AI overlay renders) */}
-              <video
-                ref={videoElRef}
-                playsInline
-                muted
-                className={`max-h-[500px] w-full object-contain ${
-                  cameraPreviewOn && !isTrackingLive ? "block" : "hidden"
-                }`}
-              />
-              <canvas ref={canvasRef} className="hidden" />
-
-              {/* Annotated AI Output Image or Side-by-Side Grad-CAM */}
-              {annotatedB64 && !(cameraPreviewOn && !isTrackingLive) ? (
-                mode === "photo" && gradcamB64 && photoViewMode === "split" ? (
-                  <div className="grid sm:grid-cols-2 gap-2 p-3 w-full">
-                    <img
-                      src={`data:image/jpeg;base64,${annotatedB64}`}
-                      alt="Detection boxes"
-                      className="w-full max-h-[440px] object-contain rounded-xl"
-                    />
-                    <img
-                      src={`data:image/jpeg;base64,${gradcamB64}`}
-                      alt="Grad-CAM focus"
-                      className="w-full max-h-[440px] object-contain rounded-xl"
-                    />
-                  </div>
-                ) : (
-                  <img
-                    src={`data:image/jpeg;base64,${
-                      mode === "photo" && photoViewMode === "gradcam" && gradcamB64
-                        ? gradcamB64
-                        : annotatedB64
-                    }`}
-                    alt="Annotated tomato vision stream"
-                    className="max-h-[500px] w-full object-contain"
-                  />
-                )
-              ) : (
-                !cameraPreviewOn && (
-                  <div className="text-center px-6 py-12 max-w-sm space-y-2">
-                    <Camera className="w-10 h-10 text-slate-600 mx-auto" />
-                    <div className="text-sm font-bold text-slate-300">
-                      AI Vision Viewport Ready
-                    </div>
-                    <div className="text-xs text-slate-500">
-                      {mode === "live"
-                        ? "Click Preview & Aim Camera to check your lens framing, or Start AI Tracking immediately."
-                        : mode === "video"
-                        ? "Drop a recorded tomato video above and click Play & Count Live."
-                        : "Drop a tomato photo above to run detection, grading, and Grad-CAM."}
-                    </div>
-                  </div>
-                )
-              )}
-            </div>
-          </div>
-
-          {/* Live Detected Tomato Cropped Thumbnails Strip */}
-          <div className="glass-card p-4">
-            <div className="flex items-center justify-between mb-3">
-              <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                Live Detected Fruit Thumbnails
-              </div>
-              <div className="text-[11px] text-slate-500">
-                {recentCrops.length > 0
-                  ? `Latest ${recentCrops.length} unique tracked fruit`
-                  : "Cropped fruit detections appear here live"}
-              </div>
-            </div>
-
-            {recentCrops.length === 0 ? (
-              <div className="py-4 text-center text-xs text-slate-400 border border-dashed border-slate-200 dark:border-slate-800 rounded-xl">
-                No tracked tomato crops captured in current session yet.
-              </div>
-            ) : (
-              <div className="flex items-center gap-3 overflow-x-auto pb-1">
-                {recentCrops.map((crop) => (
-                  <div
-                    key={`${crop.track_id}-${crop.class_name}`}
-                    className="shrink-0 w-24 p-2 rounded-xl bg-slate-100 dark:bg-obsidian-800/90 border border-slate-200 dark:border-slate-700/80 text-center"
-                  >
-                    {crop.thumb_jpeg && (
-                      <img
-                        src={`data:image/jpeg;base64,${crop.thumb_jpeg}`}
-                        alt={`Tomato #${crop.track_id}`}
-                        className="w-16 h-16 mx-auto rounded-lg object-cover mb-1.5 border border-black/20"
-                      />
-                    )}
-                    <div className="text-[11px] font-extrabold">#{crop.track_id}</div>
-                    <div
-                      className={`mt-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-bold capitalize border ${
-                        BADGE_STYLES[crop.class_name] || ""
+              {gradcamB64 && (
+                <div className="flex items-center gap-1.5">
+                  {[
+                    { id: "boxes", label: "Detections" },
+                    { id: "gradcam", label: "Grad-CAM" },
+                    { id: "split", label: "Side-by-Side" },
+                  ].map((v) => (
+                    <button
+                      key={v.id}
+                      type="button"
+                      onClick={() => setPhotoViewMode(v.id)}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition ${
+                        photoViewMode === v.id
+                          ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950"
+                          : "surface-subtle text-zinc-500"
                       }`}
                     >
-                      {crop.class_name} {Math.round((crop.confidence || 0) * 100)}%
-                    </div>
-                  </div>
-                ))}
+                      {v.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Optical Cinema Viewport */}
+          <div className="relative rounded-xl overflow-hidden bg-carbon-950 border border-zinc-800/80 min-h-[390px] sm:min-h-[450px] flex items-center justify-center">
+            <div className="absolute top-3 left-3 right-3 z-10 flex items-center justify-between pointer-events-none">
+              <div className="px-2.5 py-1 rounded-full bg-black/65 backdrop-blur-md border border-white/10 text-[10px] font-mono uppercase tracking-wider text-zinc-300 flex items-center gap-1.5">
+                <span
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    isTrackingLive || isVideoStreaming
+                      ? "bg-rose-500 animate-pulse"
+                      : cameraPreviewOn
+                      ? "bg-emerald-400"
+                      : "bg-zinc-500"
+                  }`}
+                />
+                <span>
+                  {isTrackingLive
+                    ? "LIVE TRACKING"
+                    : isVideoStreaming
+                    ? "VIDEO STREAM"
+                    : cameraPreviewOn
+                    ? "OPTICAL AIM"
+                    : "STANDBY"}
+                </span>
               </div>
+
+              <div className="px-2.5 py-1 rounded-full bg-black/65 backdrop-blur-md border border-white/10 text-[10px] font-mono text-zinc-300">
+                {fpsText}
+              </div>
+            </div>
+
+            <video
+              ref={videoElRef}
+              playsInline
+              muted
+              className={`max-h-[510px] w-full object-contain ${
+                cameraPreviewOn && !isTrackingLive ? "block" : "hidden"
+              }`}
+            />
+            <canvas ref={canvasRef} className="hidden" />
+
+            {annotatedB64 && !(cameraPreviewOn && !isTrackingLive) ? (
+              mode === "photo" && gradcamB64 && photoViewMode === "split" ? (
+                <div className="grid sm:grid-cols-2 gap-2 p-3 w-full">
+                  <img
+                    src={`data:image/jpeg;base64,${annotatedB64}`}
+                    alt="Detections"
+                    className="w-full max-h-[440px] object-contain rounded-lg"
+                  />
+                  <img
+                    src={`data:image/jpeg;base64,${gradcamB64}`}
+                    alt="Grad-CAM"
+                    className="w-full max-h-[440px] object-contain rounded-lg"
+                  />
+                </div>
+              ) : (
+                <img
+                  src={`data:image/jpeg;base64,${
+                    mode === "photo" && photoViewMode === "gradcam" && gradcamB64
+                      ? gradcamB64
+                      : annotatedB64
+                  }`}
+                  alt="Annotated stream"
+                  className="max-h-[510px] w-full object-contain"
+                />
+              )
+            ) : (
+              !cameraPreviewOn && (
+                <div className="text-center px-6 py-12 max-w-xs space-y-1.5">
+                  <Camera className="w-7 h-7 text-zinc-600 mx-auto stroke-[1.5]" />
+                  <div className="text-xs font-medium text-zinc-400">Optical Viewport</div>
+                  <div className="text-[11px] text-zinc-600">
+                    {mode === "live"
+                      ? "Aim lens or start live tracking above"
+                      : mode === "video"
+                      ? "Drop a recorded video clip above"
+                      : "Drop a photo above to inspect"}
+                  </div>
+                </div>
+              )
             )}
           </div>
         </div>
 
-        {/* Right 4 Columns: Hero Count + Live Recharts Donut + Category Bars + Live Area Graph */}
-        <div className="xl:col-span-4 space-y-4">
-          {/* Hero Total & Animated Recharts Donut */}
-          <div className="glass-card p-5 space-y-5">
-            <div className="p-4 rounded-2xl bg-gradient-to-br from-emerald-900 via-obsidian-900 to-obsidian-950 text-white flex items-center justify-between">
-              <div>
-                <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-300">
-                  Total Unique Tomatoes
-                </div>
-                <div className="text-4xl font-extrabold mt-1">{totalCount}</div>
-                <div className="text-[11px] text-slate-300 mt-1">
-                  ByteTrack ID Deduplicated
-                </div>
-              </div>
-
-              <div className="w-24 h-24">
-                {pieData.length > 0 ? (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie
-                        data={pieData}
-                        dataKey="value"
-                        innerRadius={26}
-                        outerRadius={42}
-                        paddingAngle={3}
-                        isAnimationActive={false}
-                      >
-                        {pieData.map((entry) => (
-                          <Cell key={entry.name} fill={entry.color} />
-                        ))}
-                      </Pie>
-                    </PieChart>
-                  </ResponsiveContainer>
-                ) : (
-                  <div className="w-full h-full rounded-full border-4 border-white/10 flex items-center justify-center text-[10px] text-slate-400">
-                    0%
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* 4 Category Progress Rows */}
-            <div className="space-y-3.5">
-              {[
-                { key: "unripe", label: "Unripe", sub: "Hold on Vine", bar: "bg-emerald-500" },
-                { key: "ripe", label: "Ripe", sub: "Market Grade A", bar: "bg-orange-500" },
-                { key: "overripe", label: "Overripe", sub: "Urgent Sale", bar: "bg-amber-500" },
-                { key: "spoiled", label: "Spoiled", sub: "Quality Reject", bar: "bg-purple-500" },
-              ].map((cat) => {
-                const val = counts[cat.key] || 0;
-                const pct = totalCount > 0 ? ((val / totalCount) * 100).toFixed(1) : "0.0";
-                return (
-                  <div key={cat.key}>
-                    <div className="flex items-center justify-between text-xs mb-1">
-                      <div className="flex items-center gap-2">
-                        <span className={`w-2.5 h-2.5 rounded-full ${cat.bar}`} />
-                        <span className="font-bold">{cat.label}</span>
-                        <span className="text-[11px] text-slate-400">({cat.sub})</span>
-                      </div>
-                      <span className="font-bold">
-                        {val} <span className="text-slate-400 font-normal">({pct}%)</span>
-                      </span>
-                    </div>
-                    <div className="h-2 rounded-full bg-slate-200 dark:bg-obsidian-800 overflow-hidden">
-                      <div
-                        className={`h-full ${cat.bar} transition-all duration-200`}
-                        style={{ width: `${totalCount > 0 ? (val / totalCount) * 100 : 0}%` }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+        {/* Clean Monochrome Cropped Thumbnails Tray */}
+        <div className="surface-card p-4">
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+              Tracked Fruit Captures
+            </span>
+            <span className="text-[11px] text-zinc-400 num-mono">
+              {recentCrops.length} recent
+            </span>
           </div>
 
-          {/* Live Time-Series Cumulative Count Area Chart */}
-          <div className="glass-card p-5">
-            <div className="mb-3">
-              <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                Live Cumulative Count Velocity
+          {recentCrops.length === 0 ? (
+            <div className="py-3 text-center text-xs text-zinc-400 dark:text-zinc-600">
+              Cropped fruit thumbnails appear here during active tracking
+            </div>
+          ) : (
+            <div className="flex items-center gap-2.5 overflow-x-auto pb-1">
+              {recentCrops.map((crop) => (
+                <div
+                  key={`${crop.track_id}-${crop.class_name}`}
+                  className="shrink-0 w-20 p-1.5 surface-subtle text-center"
+                >
+                  {crop.thumb_jpeg && (
+                    <img
+                      src={`data:image/jpeg;base64,${crop.thumb_jpeg}`}
+                      alt={`#${crop.track_id}`}
+                      className="w-14 h-14 mx-auto rounded-lg object-cover mb-1"
+                    />
+                  )}
+                  <div className="text-[10px] font-mono text-zinc-400">#{crop.track_id}</div>
+                  <div className="flex items-center justify-center gap-1 text-[10px] font-medium capitalize truncate">
+                    <span className={`w-1.5 h-1.5 rounded-full ${DOTS[crop.class_name] || "bg-zinc-400"}`} />
+                    <span>{crop.class_name}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Right 4 Columns: Quiet Telemetry Panel */}
+      <div className="xl:col-span-4 space-y-4">
+        <div className="surface-card p-5 space-y-5">
+          {/* Hero Total Count + Thin Ring Donut */}
+          <div className="flex items-center justify-between pb-4 border-b border-zinc-200/70 dark:border-white/[0.06]">
+            <div>
+              <div className="text-xs text-zinc-500 dark:text-zinc-400">Unique Tomatoes</div>
+              <div className="text-4xl font-semibold tracking-tight num-mono mt-1">
+                {totalCount}
               </div>
-              <div className="text-[11px] text-slate-500">
-                Real-time unique fruit accumulation across frames
+              <div className="text-[11px] text-zinc-400 dark:text-zinc-500 mt-1">
+                ByteTrack deduplicated
               </div>
             </div>
 
-            <div className="h-44">
-              {timeline.length > 0 ? (
+            <div className="w-20 h-20">
+              {pieData.length > 0 ? (
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={timeline}>
-                    <defs>
-                      <linearGradient id="totGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#10b981" stopOpacity={0.45} />
-                        <stop offset="95%" stopColor="#10b981" stopOpacity={0.02} />
-                      </linearGradient>
-                    </defs>
-                    <XAxis dataKey="t" stroke="#64748b" fontSize={10} />
-                    <YAxis stroke="#64748b" fontSize={10} allowDecimals={false} />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: "#0f172a",
-                        borderColor: "#334155",
-                        borderRadius: "10px",
-                        fontSize: "11px",
-                        color: "#f8fafc",
-                      }}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="Total"
-                      stroke="#10b981"
-                      strokeWidth={2}
-                      fill="url(#totGrad)"
+                  <PieChart>
+                    <Pie
+                      data={pieData}
+                      dataKey="value"
+                      innerRadius={26}
+                      outerRadius={36}
+                      paddingAngle={2}
+                      stroke="none"
                       isAnimationActive={false}
-                    />
-                  </AreaChart>
+                    >
+                      {pieData.map((entry) => (
+                        <Cell key={entry.name} fill={entry.color} />
+                      ))}
+                    </Pie>
+                  </PieChart>
                 </ResponsiveContainer>
               ) : (
-                <div className="h-full flex items-center justify-center text-xs text-slate-400 border border-dashed border-slate-200 dark:border-slate-800 rounded-xl">
-                  Start live or video scan to plot real-time curve
+                <div className="w-full h-full rounded-full border-2 border-zinc-200 dark:border-zinc-800 flex items-center justify-center text-[10px] text-zinc-400 num-mono">
+                  0
                 </div>
               )}
             </div>
+          </div>
+
+          {/* 4 Minimalist Category Rows with Thin 3px Hairlines */}
+          <div className="space-y-3.5 num-mono">
+            {[
+              { key: "unripe", label: "Unripe", line: "bg-emerald-400" },
+              { key: "ripe", label: "Ripe", line: "bg-rose-500" },
+              { key: "overripe", label: "Overripe", line: "bg-amber-400" },
+              { key: "spoiled", label: "Spoiled", line: "bg-violet-400" },
+            ].map((cat) => {
+              const val = counts[cat.key] || 0;
+              const pct = totalCount > 0 ? ((val / totalCount) * 100).toFixed(1) : "0.0";
+              return (
+                <div key={cat.key}>
+                  <div className="flex items-center justify-between text-xs mb-1.5">
+                    <span className="flex items-center gap-2 font-medium">
+                      <span className={`w-1.5 h-1.5 rounded-full ${cat.line}`} />
+                      {cat.label}
+                    </span>
+                    <span>
+                      <strong className="font-semibold">{val}</strong>{" "}
+                      <span className="text-zinc-400">({pct}%)</span>
+                    </span>
+                  </div>
+                  <div className="h-[3px] rounded-full bg-zinc-200/80 dark:bg-white/[0.06] overflow-hidden">
+                    <div
+                      className={`h-full ${cat.line} transition-all duration-200`}
+                      style={{ width: `${totalCount > 0 ? (val / totalCount) * 100 : 0}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Instant Report Action Bar */}
+          {latestReport && (
+            <div className="pt-3 border-t border-zinc-200/70 dark:border-white/[0.06] flex items-center gap-2">
+              <button
+                onClick={() => onReportGenerated(latestReport)}
+                className="flex-1 py-2 btn-secondary-clean text-xs inline-flex items-center justify-center gap-1.5"
+              >
+                <Eye className="w-3.5 h-3.5" />
+                <span>Preview Report</span>
+              </button>
+              <a
+                href={latestReport.pdf_download_url}
+                className="flex-1 py-2 btn-primary-clean text-xs inline-flex items-center justify-center gap-1.5"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>A4 PDF</span>
+              </a>
+            </div>
+          )}
+        </div>
+
+        {/* Minimalist Monochrome Count Velocity Curve */}
+        <div className="surface-card p-5">
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+              Count Velocity
+            </span>
+            <span className="text-[11px] text-zinc-400 num-mono">Live frames</span>
+          </div>
+
+          <div className="h-36">
+            {timeline.length > 0 ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={timeline}>
+                  <defs>
+                    <linearGradient id="cleanCurve" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#a1a1aa" stopOpacity={0.28} />
+                      <stop offset="95%" stopColor="#a1a1aa" stopOpacity={0.0} />
+                    </linearGradient>
+                  </defs>
+                  <XAxis dataKey="t" hide />
+                  <YAxis stroke="#71717a" fontSize={10} allowDecimals={false} tickLine={false} axisLine={false} width={24} />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: "#111114",
+                      borderColor: "rgba(255,255,255,0.08)",
+                      borderRadius: "10px",
+                      fontSize: "11px",
+                      color: "#f4f4f5",
+                    }}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="Total"
+                    stroke="#e4e4e7"
+                    strokeWidth={1.6}
+                    fill="url(#cleanCurve)"
+                    isAnimationActive={false}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="h-full flex items-center justify-center text-xs text-zinc-400 dark:text-zinc-600">
+                Awaiting active stream
+              </div>
+            )}
           </div>
         </div>
       </div>
