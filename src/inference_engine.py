@@ -1,5 +1,6 @@
 """2-stage YOLOv8 + ByteTrack + CNN tomato counting and 4-class grading engine."""
 
+import base64
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
@@ -80,21 +81,42 @@ def _contour_tomato_proposals(bgr_frame: np.ndarray, min_area: int = 900) -> Lis
     return boxes
 
 
+def _encode_crop_thumb_b64(rgb_crop: np.ndarray, size: int = 88) -> str:
+    """Resize an RGB tomato crop into a compact square base64 JPEG thumbnail for the UI strip."""
+    if rgb_crop.size == 0:
+        return ""
+    thumb_rgb = cv2.resize(rgb_crop, (size, size), interpolation=cv2.INTER_AREA)
+    thumb_bgr = cv2.cvtColor(thumb_rgb, cv2.COLOR_RGB2BGR)
+    ok, buf = cv2.imencode(".jpg", thumb_bgr, [int(cv2.IMWRITE_JPEG_QUALITY), 80])
+    return base64.b64encode(buf.tobytes()).decode("ascii") if ok else ""
+
+
 @dataclass
 class TrackedTomato:
-    """Stores multi-frame probability votes for one unique tracked tomato ID."""
+    """Stores multi-frame probability votes and crop thumbnail for one unique tracked tomato ID."""
 
     track_id: int
     frames_seen: int = 0
     prob_sum: np.ndarray = field(default_factory=lambda: np.zeros(len(CLASS_NAMES), dtype=np.float64))
     last_bbox: Tuple[int, int, int, int] = (0, 0, 0, 0)
     counted: bool = False
+    best_area: int = 0
+    thumb_jpeg: str = ""
 
-    def update(self, weighted_probs: np.ndarray, bbox: Tuple[int, int, int, int]) -> None:
-        """Accumulate confidence-weighted class probabilities from a new video frame."""
+    def update(
+        self,
+        weighted_probs: np.ndarray,
+        bbox: Tuple[int, int, int, int],
+        rgb_crop: Optional[np.ndarray] = None,
+    ) -> None:
+        """Accumulate confidence-weighted class probabilities and keep clearest crop thumbnail."""
         self.frames_seen += 1
         self.prob_sum += weighted_probs
         self.last_bbox = bbox
+        area = max(0, bbox[2] - bbox[0]) * max(0, bbox[3] - bbox[1])
+        if rgb_crop is not None and (not self.thumb_jpeg or area > self.best_area):
+            self.best_area = area
+            self.thumb_jpeg = _encode_crop_thumb_b64(rgb_crop)
 
     def current_probabilities(self) -> np.ndarray:
         """Return normalized multi-frame probability vector across the 4 classes."""
@@ -266,6 +288,7 @@ class TomatoVisionEngine:
 
         counts = {c: 0 for c in CLASS_NAMES}
         detections: List[Dict] = []
+        recent_crops: List[Dict] = []
 
         for idx, (x1, y1, x2, y2, det_conf, yolo_mapped_cls) in enumerate(raw_boxes):
             # Prefer Stage 2 CNN ripeness/defect decision when trained; otherwise combine cleanly
@@ -285,6 +308,15 @@ class TomatoVisionEngine:
                     "confidence": round(cls_conf, 4),
                 }
             )
+            if len(recent_crops) < 12:
+                recent_crops.append(
+                    {
+                        "track_id": idx + 1,
+                        "class_name": final_cls,
+                        "confidence": round(cls_conf, 3),
+                        "thumb_jpeg": _encode_crop_thumb_b64(crops[idx]),
+                    }
+                )
 
         annotated_bgr = self._draw_annotations(bgr_image, detections, counts)
         gradcam_rgb = None
@@ -295,6 +327,7 @@ class TomatoVisionEngine:
             "total_count": sum(counts.values()),
             "counts": counts,
             "detections": detections,
+            "recent_crops": recent_crops,
             "annotated_bgr": annotated_bgr,
             "gradcam_rgb": gradcam_rgb,
             "model_status": self.model_status,
@@ -427,7 +460,7 @@ class VideoTrackingSession:
             # Weight frame vote by detection confidence and relative box clarity
             area_weight = min(1.5, max(0.5, ((x2 - x1) * (y2 - y1)) / 6000.0))
             weighted_vote = prob_matrix[idx] * det_conf * area_weight
-            self.tracks[tid].update(weighted_vote, (x1, y1, x2, y2))
+            self.tracks[tid].update(weighted_vote, (x1, y1, x2, y2), rgb_crop=crops[idx])
 
             avg_probs = self.tracks[tid].current_probabilities().reshape(1, -1)
             cls_idx = int(
@@ -453,6 +486,26 @@ class VideoTrackingSession:
             self.best_snapshot_bgr = annotated.copy()
 
         return annotated, counts
+
+    def get_recent_crop_strip(self, limit: int = 12) -> List[Dict]:
+        """Return newest confirmed tracked tomato thumbnails for the React live feed strip."""
+        confirmed = [t for t in self.tracks.values() if t.frames_seen >= self.min_frames_to_count and t.thumb_jpeg]
+        confirmed.sort(key=lambda t: t.track_id, reverse=True)
+        items: List[Dict] = []
+        for trk in confirmed[:limit]:
+            avg_probs = trk.current_probabilities().reshape(1, -1)
+            cls_idx = int(
+                predict_with_spoilage_threshold(avg_probs, spoiled_threshold=self.spoiled_threshold)[0]
+            )
+            items.append(
+                {
+                    "track_id": trk.track_id,
+                    "class_name": CLASS_NAMES[cls_idx],
+                    "confidence": round(float(avg_probs[0, cls_idx]), 3),
+                    "thumb_jpeg": trk.thumb_jpeg,
+                }
+            )
+        return items
 
     def build_session_summary(self) -> Dict:
         """Return final deduplicated counts, percentages, and best frame snapshot on Stop."""

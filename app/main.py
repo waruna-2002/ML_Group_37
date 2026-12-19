@@ -1,4 +1,4 @@
-"""FastAPI web server for TomatoVision live camera, video upload, photo grading, and PDF reports."""
+"""FastAPI backend API and React SPA host for TomatoVision (ML_Group_37)."""
 
 import argparse
 import base64
@@ -6,8 +6,8 @@ from datetime import datetime
 import json
 from pathlib import Path
 import time
-import uuid
 from typing import Dict, Optional
+import uuid
 
 import cv2
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
@@ -15,6 +15,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Redirect
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 import numpy as np
+from pydantic import BaseModel
 
 from app.auth import (
     SESSION_MAX_AGE_SECONDS,
@@ -43,6 +44,7 @@ APP_DIR = Path(__file__).resolve().parent
 UPLOADS_DIR = APP_DIR / "uploads"
 STATIC_DIR = APP_DIR / "static"
 TEMPLATES_DIR = APP_DIR / "templates"
+FRONTEND_DIST_DIR = APP_DIR / "frontend" / "dist"
 COOKIE_NAME = "tomatovision_session"
 
 for folder in [UPLOADS_DIR, GENERATED_REPORTS_DIR, STATIC_DIR, TEMPLATES_DIR]:
@@ -50,18 +52,35 @@ for folder in [UPLOADS_DIR, GENERATED_REPORTS_DIR, STATIC_DIR, TEMPLATES_DIR]:
 
 init_db()
 
-app = FastAPI(title="TomatoVision - ML_Group_37")
+app = FastAPI(title="TomatoVision API - ML_Group_37")
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+if (FRONTEND_DIST_DIR / "assets").exists():
+    app.mount("/assets", StaticFiles(directory=str(FRONTEND_DIST_DIR / "assets")), name="react_assets")
+
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 
-# Shared inference engine and active per-user video/live tracking sessions
 vision_engine = TomatoVisionEngine()
 active_live_sessions: Dict[str, Dict] = {}
 active_video_jobs: Dict[str, Dict] = {}
 
 
+class LoginPayload(BaseModel):
+    """JSON request body for React sign-in."""
+
+    email: str
+    password: str
+
+
+class RegisterPayload(BaseModel):
+    """JSON request body for React account creation."""
+
+    full_name: str
+    email: str
+    password: str
+
+
 def _encode_bgr_to_base64_jpeg(bgr_image: np.ndarray, quality: int = 82) -> str:
-    """Encode an OpenCV BGR image into a base64 JPEG data string for browser preview."""
+    """Encode an OpenCV BGR image into a base64 JPEG string for browser rendering."""
     ok, buf = cv2.imencode(".jpg", bgr_image, [int(cv2.IMWRITE_JPEG_QUALITY), quality])
     if not ok:
         return ""
@@ -69,12 +88,41 @@ def _encode_bgr_to_base64_jpeg(bgr_image: np.ndarray, quality: int = 82) -> str:
 
 
 def _get_logged_in_user(request: Request) -> Optional[Dict]:
-    """Read and verify the signed session cookie, returning the user dictionary if valid."""
+    """Read and verify the signed session cookie, returning the user record if valid."""
     token = request.cookies.get(COOKIE_NAME)
     user_id = verify_session_token(token)
     if user_id is None:
         return None
     return get_user_by_id(user_id)
+
+
+def _format_report_record(record: Dict) -> Dict:
+    """Convert a SQLite scan_sessions row into clean JSON for the React modal and history table."""
+    sid = int(record["id"])
+    counts = {
+        "unripe": int(record["unripe_count"]),
+        "ripe": int(record["ripe_count"]),
+        "overripe": int(record["overripe_count"]),
+        "spoiled": int(record["spoiled_count"]),
+    }
+    total = int(record["total_count"])
+    percentages = {
+        c: round((counts[c] / total) * 100.0, 1) if total > 0 else 0.0 for c in CLASS_NAMES
+    }
+    has_snap = bool(record.get("snapshot_path") and Path(record["snapshot_path"]).exists())
+    return {
+        "session_id": sid,
+        "scan_mode": record["scan_mode"],
+        "environment": record["environment"],
+        "created_at": record["created_at"],
+        "total_count": total,
+        "counts": counts,
+        "percentages": percentages,
+        "spoiled_threshold": round(float(record["spoiled_threshold"]), 2),
+        "model_status": record["model_status"],
+        "snapshot_url": f"/api/reports/{sid}/snapshot" if has_snap else None,
+        "pdf_download_url": f"/reports/{sid}/download",
+    }
 
 
 def _finalize_and_persist_report(
@@ -85,7 +133,7 @@ def _finalize_and_persist_report(
     spoiled_threshold: float,
     snapshot_bgr: Optional[np.ndarray],
 ) -> Dict:
-    """Save a completed scan to SQLite, generate its PDF report, and return UI metadata."""
+    """Save scan results to SQLite, build single-page A4 PDF, and return report JSON."""
     created_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     snap_path_str: Optional[str] = None
 
@@ -114,7 +162,7 @@ def _finalize_and_persist_report(
         model_status=vision_engine.model_status,
         existing_snapshot_path=Path(snap_path_str) if snap_path_str else None,
     )
-    update_scan_pdf_path(session_id, str(pdf_file))
+    update_scan_pdf_path(session_id, str(pdf_file), snapshot_path=snap_path_str)
 
     total = sum(int(counts.get(c, 0)) for c in CLASS_NAMES)
     percentages = {
@@ -132,159 +180,151 @@ def _finalize_and_persist_report(
         "percentages": percentages,
         "spoiled_threshold": round(float(spoiled_threshold), 2),
         "model_status": vision_engine.model_status,
+        "snapshot_url": f"/api/reports/{session_id}/snapshot" if snap_path_str else None,
         "pdf_download_url": f"/reports/{session_id}/download",
     }
 
 
-@app.get("/", response_class=HTMLResponse)
-def index_redirect(request: Request):
-    """Redirect root visits to dashboard if authenticated, otherwise to login page."""
-    user = _get_logged_in_user(request)
-    return RedirectResponse(url="/dashboard" if user else "/login", status_code=303)
+# ---------------------------------------------------------------------------
+# JSON REST Endpoints for React SPA
+# ---------------------------------------------------------------------------
 
 
-@app.get("/login", response_class=HTMLResponse)
-def login_page(request: Request):
-    """Render user sign-in form."""
-    if _get_logged_in_user(request):
-        return RedirectResponse(url="/dashboard", status_code=303)
-    return templates.TemplateResponse(request, "login.html", {"error": None})
-
-
-@app.post("/login", response_class=HTMLResponse)
-def login_submit(
-    request: Request,
-    email: str = Form(...),
-    password: str = Form(...),
-):
-    """Validate user credentials and issue a signed HTTP-only session cookie."""
-    user_record = get_user_by_email(email)
-    if not user_record or not verify_password(password, user_record["password_hash"]):
-        return templates.TemplateResponse(
-            request,
-            "login.html",
-            {"error": "Invalid email address or password."},
-            status_code=401,
-        )
-
-    token = create_session_token(user_record["id"], user_record["email"])
-    response = RedirectResponse(url="/dashboard", status_code=303)
-    response.set_cookie(
-        key=COOKIE_NAME,
-        value=token,
-        max_age=SESSION_MAX_AGE_SECONDS,
-        httponly=True,
-        samesite="lax",
-    )
-    return response
-
-
-@app.get("/register", response_class=HTMLResponse)
-def register_page(request: Request):
-    """Render new user account registration form."""
-    if _get_logged_in_user(request):
-        return RedirectResponse(url="/dashboard", status_code=303)
-    return templates.TemplateResponse(request, "register.html", {"error": None})
-
-
-@app.post("/register", response_class=HTMLResponse)
-def register_submit(
-    request: Request,
-    full_name: str = Form(...),
-    email: str = Form(...),
-    password: str = Form(...),
-):
-    """Create a new inspector account in SQLite and sign the user in immediately."""
-    if len(password.strip()) < 6:
-        return templates.TemplateResponse(
-            request,
-            "register.html",
-            {"error": "Password must be at least 6 characters long."},
-            status_code=400,
-        )
-
-    if get_user_by_email(email):
-        return templates.TemplateResponse(
-            request,
-            "register.html",
-            {"error": "An account with this email already exists."},
-            status_code=400,
-        )
-
-    pw_hash = hash_password(password)
-    user_id = create_user(full_name=full_name, email=email, password_hash=pw_hash)
-    token = create_session_token(user_id, email.strip().lower())
-
-    response = RedirectResponse(url="/dashboard", status_code=303)
-    response.set_cookie(
-        key=COOKIE_NAME,
-        value=token,
-        max_age=SESSION_MAX_AGE_SECONDS,
-        httponly=True,
-        samesite="lax",
-    )
-    return response
-
-
-@app.get("/logout")
-def logout_user():
-    """Clear authentication cookie and return to login screen."""
-    response = RedirectResponse(url="/login", status_code=303)
-    response.delete_cookie(COOKIE_NAME)
-    return response
-
-
-@app.get("/dashboard", response_class=HTMLResponse)
-def dashboard_page(request: Request):
-    """Display summary metrics and past tomato inspection PDF history."""
-    user = _get_logged_in_user(request)
-    if not user:
-        return RedirectResponse(url="/login", status_code=303)
-
-    stats = get_user_dashboard_stats(user["id"])
-    history = get_user_scan_history(user["id"], limit=50)
+@app.get("/api/system/info")
+def api_system_info(request: Request):
+    """Return engine status, mobile Wi-Fi HTTPS link, and default threshold for React."""
     scheme = request.url.scheme
     port = request.url.port or 8000
-    return templates.TemplateResponse(
-        request,
-        "dashboard.html",
+    return JSONResponse(
+        {
+            "model_status": vision_engine.model_status,
+            "is_trained": vision_engine.has_custom_yolo or vision_engine.has_trained_cnn,
+            "default_threshold": DEFAULT_SPOILED_THRESHOLD,
+            "mobile_url": f"{scheme}://{get_local_lan_ip()}:{port}",
+            "is_https": scheme == "https",
+        }
+    )
+
+
+@app.get("/api/auth/me")
+def api_auth_me(request: Request):
+    """Return currently signed-in user session for React startup hydration."""
+    user = _get_logged_in_user(request)
+    return JSONResponse({"authenticated": bool(user), "user": user})
+
+
+@app.post("/api/auth/login")
+def api_auth_login(payload: LoginPayload):
+    """Authenticate user via JSON and attach signed HTTP-only session cookie."""
+    user_record = get_user_by_email(payload.email)
+    if not user_record or not verify_password(payload.password, user_record["password_hash"]):
+        raise HTTPException(status_code=401, detail="Invalid email address or password.")
+
+    token = create_session_token(user_record["id"], user_record["email"])
+    clean_user = get_user_by_id(user_record["id"])
+    resp = JSONResponse({"authenticated": True, "user": clean_user})
+    resp.set_cookie(
+        key=COOKIE_NAME,
+        value=token,
+        max_age=SESSION_MAX_AGE_SECONDS,
+        httponly=True,
+        samesite="lax",
+    )
+    return resp
+
+
+@app.post("/api/auth/register")
+def api_auth_register(payload: RegisterPayload):
+    """Register a new user via JSON and immediately issue a signed session cookie."""
+    if not payload.full_name.strip():
+        raise HTTPException(status_code=400, detail="Full name is required.")
+    if len(payload.password.strip()) < 6:
+        raise HTTPException(status_code=400, detail="Password must be at least 6 characters.")
+    if get_user_by_email(payload.email):
+        raise HTTPException(status_code=400, detail="An account with this email already exists.")
+
+    pw_hash = hash_password(payload.password)
+    uid = create_user(full_name=payload.full_name, email=payload.email, password_hash=pw_hash)
+    token = create_session_token(uid, payload.email.strip().lower())
+    clean_user = get_user_by_id(uid)
+
+    resp = JSONResponse({"authenticated": True, "user": clean_user})
+    resp.set_cookie(
+        key=COOKIE_NAME,
+        value=token,
+        max_age=SESSION_MAX_AGE_SECONDS,
+        httponly=True,
+        samesite="lax",
+    )
+    return resp
+
+
+@app.post("/api/auth/logout")
+def api_auth_logout():
+    """Clear session cookie from React client."""
+    resp = JSONResponse({"authenticated": False})
+    resp.delete_cookie(COOKIE_NAME)
+    return resp
+
+
+@app.get("/api/dashboard")
+def api_dashboard_data(request: Request):
+    """Return KPI statistics and formatted inspection history list for React charts and tables."""
+    user = _get_logged_in_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Authentication required.")
+
+    stats = get_user_dashboard_stats(user["id"])
+    raw_history = get_user_scan_history(user["id"], limit=60)
+    formatted_history = [_format_report_record(r) for r in raw_history]
+    scheme = request.url.scheme
+    port = request.url.port or 8000
+
+    return JSONResponse(
         {
             "user": user,
             "stats": stats,
-            "history": history,
-            "model_status": vision_engine.model_status,
-            "mobile_url": f"{scheme}://{get_local_lan_ip()}:{port}",
-        },
-    )
-
-
-@app.get("/scanner", response_class=HTMLResponse)
-def scanner_page(request: Request, mode: str = "live"):
-    """Render unified inspection studio for Live Camera, Uploaded Video, and Photo modes."""
-    user = _get_logged_in_user(request)
-    if not user:
-        return RedirectResponse(url="/login", status_code=303)
-
-    active_mode = mode if mode in {"live", "video", "photo"} else "live"
-    scheme = request.url.scheme
-    port = request.url.port or 8000
-    return templates.TemplateResponse(
-        request,
-        "scanner.html",
-        {
-            "user": user,
-            "initial_mode": active_mode,
-            "default_threshold": DEFAULT_SPOILED_THRESHOLD,
+            "history": formatted_history,
             "model_status": vision_engine.model_status,
             "mobile_url": f"{scheme}://{get_local_lan_ip()}:{port}",
             "is_https": scheme == "https",
-        },
+        }
     )
+
+
+@app.get("/api/reports/{session_id}")
+def api_get_single_report(session_id: int, request: Request):
+    """Return metadata for a specific saved scan session for the in-app report modal."""
+    user = _get_logged_in_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Authentication required.")
+
+    record = get_scan_by_id(session_id=session_id, user_id=user["id"])
+    if not record:
+        raise HTTPException(status_code=404, detail="Report session not found.")
+    return JSONResponse(_format_report_record(record))
+
+
+@app.get("/api/reports/{session_id}/snapshot")
+def api_get_report_snapshot(session_id: int, request: Request):
+    """Serve the saved annotated inspection snapshot image for the React report modal."""
+    user = _get_logged_in_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Authentication required.")
+
+    record = get_scan_by_id(session_id=session_id, user_id=user["id"])
+    if not record or not record.get("snapshot_path"):
+        raise HTTPException(status_code=404, detail="Snapshot image not available.")
+
+    snap_path = Path(record["snapshot_path"])
+    if not snap_path.exists():
+        raise HTTPException(status_code=404, detail="Snapshot file missing on disk.")
+    return FileResponse(path=str(snap_path), media_type="image/jpeg")
 
 
 @app.get("/reports/{session_id}/download")
 def download_pdf_report(session_id: int, request: Request):
-    """Download the PDF quality report for a completed scan belonging to the current user."""
+    """Download single-page A4 PDF report belonging to the authenticated user."""
     user = _get_logged_in_user(request)
     if not user:
         return RedirectResponse(url="/login", status_code=303)
@@ -294,15 +334,14 @@ def download_pdf_report(session_id: int, request: Request):
         raise HTTPException(status_code=404, detail="Report session not found.")
 
     pdf_path = Path(record["pdf_path"]) if record.get("pdf_path") else None
+    snap = Path(record["snapshot_path"]) if record.get("snapshot_path") else None
     if not pdf_path or not pdf_path.exists():
-        # Rebuild PDF on demand if local report cache was cleared
         counts = {
             "unripe": record["unripe_count"],
             "ripe": record["ripe_count"],
             "overripe": record["overripe_count"],
             "spoiled": record["spoiled_count"],
         }
-        snap = Path(record["snapshot_path"]) if record.get("snapshot_path") else None
         pdf_path = generate_inspection_pdf(
             session_id=session_id,
             inspector_name=user["full_name"],
@@ -324,7 +363,7 @@ def download_pdf_report(session_id: int, request: Request):
 
 
 # ---------------------------------------------------------------------------
-# Mode 1 API: Live Camera Stream (Laptop Webcam & Mobile Phone Back Camera)
+# Vision Studio APIs: Live Camera, Uploaded Video SSE, and Photo + Grad-CAM
 # ---------------------------------------------------------------------------
 
 
@@ -361,7 +400,7 @@ async def process_live_frame(
     spoiled_threshold: float = Form(DEFAULT_SPOILED_THRESHOLD),
     frame: UploadFile = File(...),
 ):
-    """Process one live camera frame, update ByteTrack IDs, and return annotated JPEG + counts."""
+    """Process one live camera frame, returning annotated JPEG, counts, and crop thumbnails."""
     user = _get_logged_in_user(request)
     if not user:
         raise HTTPException(status_code=401, detail="Authentication required.")
@@ -386,17 +425,15 @@ async def process_live_frame(
             "annotated_jpeg": b64_img,
             "total_count": sum(counts.values()),
             "counts": counts,
+            "recent_crops": tracker.get_recent_crop_strip(limit=10),
             "frames_processed": tracker.frames_processed,
         }
     )
 
 
 @app.post("/api/live/stop")
-def stop_live_session(
-    request: Request,
-    live_id: str = Form(...),
-):
-    """Stop active live camera session, save history to SQLite, and build downloadable PDF."""
+def stop_live_session(request: Request, live_id: str = Form(...)):
+    """Finalize live camera session, persist to SQLite, and return single-page PDF metadata."""
     user = _get_logged_in_user(request)
     if not user:
         raise HTTPException(status_code=401, detail="Authentication required.")
@@ -416,11 +453,6 @@ def stop_live_session(
         snapshot_bgr=summary["best_snapshot_bgr"],
     )
     return JSONResponse(report_meta)
-
-
-# ---------------------------------------------------------------------------
-# Mode 2 API: Uploaded Video with Real-Time Playback Preview & Running Count
-# ---------------------------------------------------------------------------
 
 
 @app.post("/api/video/upload")
@@ -456,14 +488,13 @@ async def upload_video_for_live_preview(
             spoiled_threshold=float(spoiled_threshold),
             min_frames_to_count=3,
         ),
-        "report": None,
     }
     return JSONResponse({"job_id": job_id})
 
 
 @app.post("/api/video/stop/{job_id}")
 def request_uploaded_video_stop(job_id: str, request: Request):
-    """Signal a running uploaded video stream to stop immediately and generate its PDF report."""
+    """Signal a running uploaded video stream to stop early and generate its PDF report."""
     user = _get_logged_in_user(request)
     if not user:
         raise HTTPException(status_code=401, detail="Authentication required.")
@@ -478,7 +509,7 @@ def request_uploaded_video_stop(job_id: str, request: Request):
 
 @app.get("/api/video/stream/{job_id}")
 def stream_uploaded_video_analysis(job_id: str, request: Request):
-    """Stream annotated video frames and live running counts via Server-Sent Events."""
+    """Stream annotated video frames, live running counts, and crop thumbnails via SSE."""
     user = _get_logged_in_user(request)
     if not user:
         raise HTTPException(status_code=401, detail="Authentication required.")
@@ -493,7 +524,6 @@ def stream_uploaded_video_analysis(job_id: str, request: Request):
         cap = cv2.VideoCapture(str(video_path))
         total_frames = max(int(cap.get(cv2.CAP_PROP_FRAME_COUNT)), 1)
         fps = float(cap.get(cv2.CAP_PROP_FPS) or 24.0)
-        # Process every 2nd frame on dense high-FPS videos to keep live preview smooth
         frame_stride = 2 if fps > 22.0 else 1
         frame_idx = 0
 
@@ -506,7 +536,6 @@ def stream_uploaded_video_analysis(job_id: str, request: Request):
                 if frame_idx % frame_stride != 0:
                     continue
 
-                # Resize oversized 4K mobile frames to 800px width for crisp, fast browser preview
                 h, w = bgr.shape[:2]
                 if w > 800:
                     scale = 800.0 / w
@@ -520,6 +549,7 @@ def stream_uploaded_video_analysis(job_id: str, request: Request):
                     "annotated_jpeg": _encode_bgr_to_base64_jpeg(annotated, quality=78),
                     "total_count": sum(counts.values()),
                     "counts": counts,
+                    "recent_crops": tracker.get_recent_crop_strip(limit=10),
                 }
                 yield f"data: {json.dumps(payload)}\n\n"
         finally:
@@ -539,15 +569,9 @@ def stream_uploaded_video_analysis(job_id: str, request: Request):
             snapshot_bgr=summary["best_snapshot_bgr"],
         )
         active_video_jobs.pop(job_id, None)
-        done_payload = {"type": "complete", "report": report_meta}
-        yield f"data: {json.dumps(done_payload)}\n\n"
+        yield f"data: {json.dumps({'type': 'complete', 'report': report_meta})}\n\n"
 
     return StreamingResponse(event_generator(), media_type="text/event-stream")
-
-
-# ---------------------------------------------------------------------------
-# Mode 3 API: Photo Upload & Grad-CAM Visual Explanation
-# ---------------------------------------------------------------------------
 
 
 @app.post("/api/photo/analyze")
@@ -557,7 +581,7 @@ async def analyze_uploaded_photo(
     spoiled_threshold: float = Form(DEFAULT_SPOILED_THRESHOLD),
     photo_file: UploadFile = File(...),
 ):
-    """Detect, count, and grade tomatoes in an uploaded photo and generate an instant PDF report."""
+    """Detect, count, and grade tomatoes in an uploaded photo and return crops + PDF report."""
     user = _get_logged_in_user(request)
     if not user:
         raise HTTPException(status_code=401, detail="Authentication required.")
@@ -596,13 +620,53 @@ async def analyze_uploaded_photo(
         {
             "annotated_jpeg": _encode_bgr_to_base64_jpeg(analysis["annotated_bgr"], quality=88),
             "gradcam_jpeg": gradcam_b64,
+            "recent_crops": analysis["recent_crops"],
             "report": report_meta,
         }
     )
 
 
+# ---------------------------------------------------------------------------
+# React SPA Entry & Fallback Routing
+# ---------------------------------------------------------------------------
+
+
+def _serve_react_or_fallback(request: Request, fallback_template: str, ctx: Dict):
+    """Serve compiled React SPA index.html when built, otherwise render Jinja2 fallback."""
+    spa_index = FRONTEND_DIST_DIR / "index.html"
+    if spa_index.exists():
+        return FileResponse(str(spa_index), media_type="text/html")
+    return templates.TemplateResponse(request, fallback_template, ctx)
+
+
+@app.get("/", response_class=HTMLResponse)
+def spa_root(request: Request):
+    """Serve React Hero Landing Page or fallback redirect."""
+    spa_index = FRONTEND_DIST_DIR / "index.html"
+    if spa_index.exists():
+        return FileResponse(str(spa_index), media_type="text/html")
+    user = _get_logged_in_user(request)
+    return RedirectResponse(url="/dashboard" if user else "/login", status_code=303)
+
+
+@app.get("/{full_path:path}", response_class=HTMLResponse)
+def spa_catch_all(full_path: str, request: Request):
+    """Route client-side React paths (/login, /dashboard, /studio, /history) to index.html."""
+    if full_path.startswith("api/") or full_path.startswith("reports/"):
+        raise HTTPException(status_code=404, detail="Endpoint not found.")
+
+    spa_index = FRONTEND_DIST_DIR / "index.html"
+    if spa_index.exists():
+        candidate = FRONTEND_DIST_DIR / full_path
+        if full_path and candidate.exists() and candidate.is_file():
+            return FileResponse(str(candidate))
+        return FileResponse(str(spa_index), media_type="text/html")
+
+    return RedirectResponse(url="/", status_code=303)
+
+
 def main() -> None:
-    """Start the FastAPI web server on local network (supports mobile Wi-Fi HTTPS access)."""
+    """Start the FastAPI + React SPA server (supports mobile Wi-Fi HTTPS access)."""
     import uvicorn
 
     parser = argparse.ArgumentParser(description="Run TomatoVision Web Server.")
@@ -628,11 +692,11 @@ def main() -> None:
 
     scheme = "https" if (cert_file and key_file) else "http"
     print("------------------------------------------------------------")
-    print("TomatoVision Web Server Starting (ML_Group_37)")
+    print("TomatoVision React + FastAPI Studio Starting (ML_Group_37)")
     print(f"  PC Browser URL:      {scheme}://localhost:{args.port}")
     print(f"  Mobile Wi-Fi URL:    {scheme}://{lan_ip}:{args.port}")
     if scheme == "https":
-        print("  Note: On first mobile visit, tap Advanced -> Proceed to unlock phone back camera.")
+        print("  Note: On first visit, click Advanced -> Proceed to unlock camera.")
     else:
         print("  Tip: Run with --https to unlock mobile phone back camera over Wi-Fi.")
     print("------------------------------------------------------------")

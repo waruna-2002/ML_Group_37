@@ -163,15 +163,22 @@ def save_scan_session(
 def update_scan_pdf_path(
     session_id: int,
     pdf_path: str,
+    snapshot_path: Optional[str] = None,
     db_path: Optional[Path] = None,
 ) -> None:
-    """Attach the generated PDF report path to an existing scan session record."""
+    """Attach generated PDF and optional snapshot image paths to an existing scan record."""
     conn = get_db_connection(db_path)
     try:
-        conn.execute(
-            "UPDATE scan_sessions SET pdf_path = ? WHERE id = ?",
-            (pdf_path, int(session_id)),
-        )
+        if snapshot_path is not None:
+            conn.execute(
+                "UPDATE scan_sessions SET pdf_path = ?, snapshot_path = ? WHERE id = ?",
+                (pdf_path, snapshot_path, int(session_id)),
+            )
+        else:
+            conn.execute(
+                "UPDATE scan_sessions SET pdf_path = ? WHERE id = ?",
+                (pdf_path, int(session_id)),
+            )
         conn.commit()
     finally:
         conn.close()
