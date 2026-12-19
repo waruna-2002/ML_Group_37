@@ -35,6 +35,7 @@ from app.database import (
     update_scan_pdf_path,
 )
 from app.pdf_generator import GENERATED_REPORTS_DIR, generate_inspection_pdf
+from app.ssl_helper import ensure_local_https_certificates, get_local_lan_ip
 from src.config import CLASS_NAMES, DEFAULT_SPOILED_THRESHOLD
 from src.inference_engine import TomatoVisionEngine, VideoTrackingSession
 
@@ -242,6 +243,8 @@ def dashboard_page(request: Request):
 
     stats = get_user_dashboard_stats(user["id"])
     history = get_user_scan_history(user["id"], limit=50)
+    scheme = request.url.scheme
+    port = request.url.port or 8000
     return templates.TemplateResponse(
         request,
         "dashboard.html",
@@ -250,6 +253,7 @@ def dashboard_page(request: Request):
             "stats": stats,
             "history": history,
             "model_status": vision_engine.model_status,
+            "mobile_url": f"{scheme}://{get_local_lan_ip()}:{port}",
         },
     )
 
@@ -262,6 +266,8 @@ def scanner_page(request: Request, mode: str = "live"):
         return RedirectResponse(url="/login", status_code=303)
 
     active_mode = mode if mode in {"live", "video", "photo"} else "live"
+    scheme = request.url.scheme
+    port = request.url.port or 8000
     return templates.TemplateResponse(
         request,
         "scanner.html",
@@ -270,6 +276,8 @@ def scanner_page(request: Request, mode: str = "live"):
             "initial_mode": active_mode,
             "default_threshold": DEFAULT_SPOILED_THRESHOLD,
             "model_status": vision_engine.model_status,
+            "mobile_url": f"{scheme}://{get_local_lan_ip()}:{port}",
+            "is_https": scheme == "https",
         },
     )
 
@@ -594,22 +602,47 @@ async def analyze_uploaded_photo(
 
 
 def main() -> None:
-    """Start the FastAPI web server on local network (supports mobile Wi-Fi access)."""
+    """Start the FastAPI web server on local network (supports mobile Wi-Fi HTTPS access)."""
     import uvicorn
 
     parser = argparse.ArgumentParser(description="Run TomatoVision Web Server.")
     parser.add_argument("--host", type=str, default="0.0.0.0", help="Bind address.")
     parser.add_argument("--port", type=int, default=8000, help="Port number.")
-    parser.add_argument("--ssl-cert", type=str, default=None, help="Optional SSL cert for mobile HTTPS.")
-    parser.add_argument("--ssl-key", type=str, default=None, help="Optional SSL key for mobile HTTPS.")
+    parser.add_argument(
+        "--https",
+        action="store_true",
+        help="Auto-generate local SSL certificate so mobile phone back cameras work over Wi-Fi.",
+    )
+    parser.add_argument("--ssl-cert", type=str, default=None, help="Optional custom SSL cert file.")
+    parser.add_argument("--ssl-key", type=str, default=None, help="Optional custom SSL key file.")
     args = parser.parse_args()
+
+    cert_file = args.ssl_cert
+    key_file = args.ssl_key
+    lan_ip = get_local_lan_ip()
+
+    if args.https and not (cert_file and key_file):
+        c_path, k_path, lan_ip = ensure_local_https_certificates()
+        cert_file = str(c_path)
+        key_file = str(k_path)
+
+    scheme = "https" if (cert_file and key_file) else "http"
+    print("------------------------------------------------------------")
+    print("TomatoVision Web Server Starting (ML_Group_37)")
+    print(f"  PC Browser URL:      {scheme}://localhost:{args.port}")
+    print(f"  Mobile Wi-Fi URL:    {scheme}://{lan_ip}:{args.port}")
+    if scheme == "https":
+        print("  Note: On first mobile visit, tap Advanced -> Proceed to unlock phone back camera.")
+    else:
+        print("  Tip: Run with --https to unlock mobile phone back camera over Wi-Fi.")
+    print("------------------------------------------------------------")
 
     uvicorn.run(
         "app.main:app",
         host=args.host,
         port=args.port,
-        ssl_certfile=args.ssl_cert,
-        ssl_keyfile=args.ssl_key,
+        ssl_certfile=cert_file,
+        ssl_keyfile=key_file,
         reload=False,
     )
 
