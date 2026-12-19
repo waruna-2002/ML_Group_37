@@ -2,32 +2,50 @@
 {% block title %}Create Account - TomatoVision{% endblock %}
 
 {% block content %}
-<div class="auth-wrapper">
-  <h1>Create Inspector Account</h1>
-  <p class="subtitle">Store tomato batch counts and downloadable PDF quality reports.</p>
-
-  {% if error %}
-  <div class="alert-error">{{ error }}</div>
-  {% endif %}
-
-  <form method="post" action="/register">
-    <div class="form-group">
-      <label for="full_name">Full Name</label>
-      <input type="text" id="full_name" name="full_name" class="form-control" required placeholder="Waruna Chandima">
+<div class="auth-split">
+  <div class="auth-hero">
+    <div>
+      <h2>Start Recording Farm &amp; Post-Harvest Yield Analytics</h2>
+      <p>Create your personal inspector workspace to track tomato batch quality across field cameras, uploaded clips, and still photos.</p>
+      <ul class="feature-list">
+        <li><span class="feature-bullet">01</span> Supports Mobile Phone Back Camera over local Wi-Fi HTTPS</li>
+        <li><span class="feature-bullet">02</span> Live frame-by-frame preview when uploading recorded videos</li>
+        <li><span class="feature-bullet">03</span> Persistent SQLite history with instant PDF report re-download</li>
+      </ul>
     </div>
-    <div class="form-group">
-      <label for="email">Email Address</label>
-      <input type="email" id="email" name="email" class="form-control" required placeholder="inspector@example.com">
+    <div style="margin-top: 2rem; font-size: 0.78rem; color: #9fc5af;">
+      SLTC Faculty of Computing | CCS4340 Machine Learning | ML_Group_37
     </div>
-    <div class="form-group">
-      <label for="password">Password (minimum 6 characters)</label>
-      <input type="password" id="password" name="password" class="form-control" required minlength="6">
-    </div>
-    <button type="submit" class="btn btn-primary btn-block">Register &amp; Continue</button>
-  </form>
+  </div>
 
-  <p style="margin-top: 1.2rem; font-size: 0.88rem; text-align: center; color: #58695f;">
-    Already registered? <a href="/login" style="color: #1d6f42; font-weight: 600;">Sign In</a>
-  </p>
+  <div class="auth-form-pane">
+    <h1>Create Inspector Account</h1>
+    <p class="subtitle">Register in seconds to begin tomato counting and grading.</p>
+
+    {% if error %}
+    <div class="alert-error">{{ error }}</div>
+    {% endif %}
+
+    <form method="post" action="/register">
+      <div class="form-group">
+        <label for="full_name">Full Name</label>
+        <input type="text" id="full_name" name="full_name" class="form-control" required placeholder="Waruna Chandima">
+      </div>
+      <div class="form-group">
+        <label for="email">Email Address</label>
+        <input type="email" id="email" name="email" class="form-control" required placeholder="inspector@sltc.ac.lk">
+      </div>
+      <div class="form-group">
+        <label for="password">Password (minimum 6 characters)</label>
+        <input type="password" id="password" name="password" class="form-control" required minlength="6" placeholder="At least 6 characters">
+      </div>
+      <button type="submit" class="btn btn-primary btn-block" style="margin-top: 0.4rem;">Create Account &amp; Open Dashboard</button>
+    </form>
+
+    <p style="margin-top: 1.35rem; font-size: 0.87rem; text-align: center; color: #55685d;">
+      Already have an account?
+      <a href="/login" style="color: #1b6e41; font-weight: 700; text-decoration: none;">Sign In</a>
+    </p>
+  </div>
 </div>
 {% endblock %}

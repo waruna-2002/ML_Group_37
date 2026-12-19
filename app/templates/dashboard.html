@@ -2,71 +2,187 @@
 {% block title %}Dashboard - TomatoVision{% endblock %}
 
 {% block content %}
-<div class="status-banner">
-  <span><strong>AI Engine Status:</strong> {{ model_status }}</span>
-  <span><strong>Categories:</strong> Unripe, Ripe, Overripe, Spoiled</span>
+<div class="hero-strip">
+  <div>
+    <h1>Welcome back, {{ user.full_name }}</h1>
+    <p>Monitor cumulative tomato yield grades, launch new inspections, or download single-page A4 PDF reports.</p>
+  </div>
+  <div style="display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap;">
+    <span class="engine-pill">
+      <span class="status-dot {% if 'Untrained' in model_status %}preview{% endif %}"></span>
+      {{ model_status }}
+    </span>
+    {% if mobile_url is defined %}
+    <span class="engine-pill" style="background: #f3f7f5; border-color: #cbdcd2; color: #21402e;">
+      Mobile Wi-Fi: <strong>{{ mobile_url }}</strong>
+    </span>
+    {% endif %}
+  </div>
 </div>
 
+<!-- Four KPI Summary Cards -->
 <section class="kpi-grid">
-  <div class="card">
-    <div class="kpi-label">Completed Scans</div>
-    <div class="kpi-value">{{ stats.total_sessions }}</div>
+  <div class="card kpi-card">
+    <div>
+      <div class="kpi-label">Completed Scans</div>
+      <div class="kpi-value">{{ stats.total_sessions }}</div>
+    </div>
+    <span class="kpi-icon-box">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+        <polyline points="14 2 14 8 20 8"></polyline>
+      </svg>
+    </span>
   </div>
-  <div class="card">
-    <div class="kpi-label">Total Tomatoes Counted</div>
-    <div class="kpi-value">{{ stats.total_tomatoes }}</div>
+
+  <div class="card kpi-card">
+    <div>
+      <div class="kpi-label">Total Tomatoes Graded</div>
+      <div class="kpi-value">{{ stats.total_tomatoes }}</div>
+    </div>
+    <span class="kpi-icon-box">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="13" r="8"></circle>
+        <path d="M12 5V2"></path>
+      </svg>
+    </span>
   </div>
-  <div class="card">
-    <div class="kpi-label">Marketable Ripe Share</div>
-    <div class="kpi-value" style="color: #e5532d;">{{ stats.marketable_pct }}%</div>
+
+  <div class="card kpi-card accent-ripe">
+    <div>
+      <div class="kpi-label">Marketable Ripe Share</div>
+      <div class="kpi-value" style="color: #e5532d;">{{ stats.marketable_pct }}%</div>
+    </div>
+    <span class="kpi-icon-box" style="background: #fdeee9; color: #e5532d;">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polyline points="20 6 9 17 4 12"></polyline>
+      </svg>
+    </span>
   </div>
-  <div class="card">
-    <div class="kpi-label">Spoiled Reject Share</div>
-    <div class="kpi-value" style="color: #7e22ce;">{{ stats.spoiled_pct }}%</div>
+
+  <div class="card kpi-card accent-spoiled">
+    <div>
+      <div class="kpi-label">Spoiled Reject Share</div>
+      <div class="kpi-value" style="color: #7e22ce;">{{ stats.spoiled_pct }}%</div>
+    </div>
+    <span class="kpi-icon-box" style="background: #f4ebfc; color: #7e22ce;">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="15" y1="9" x2="9" y2="15"></line>
+        <line x1="9" y1="9" x2="15" y2="15"></line>
+      </svg>
+    </span>
   </div>
 </section>
 
+<!-- Cumulative Category Composition Bar -->
+{% set tot = stats.total_tomatoes if stats.total_tomatoes > 0 else 1 %}
+<section class="card" style="margin-bottom: 1.35rem;">
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;">
+    <strong style="font-size: 0.95rem;">Cumulative Ripeness &amp; Spoilage Composition</strong>
+    <span style="font-size: 0.82rem; color: #55685d;">Across {{ stats.total_tomatoes }} total inspected tomatoes</span>
+  </div>
+  <div class="composition-bar">
+    <div class="comp-seg fill-unripe" style="width: {{ (stats.total_unripe / tot * 100)|round(1) if stats.total_tomatoes > 0 else 0 }}%;"></div>
+    <div class="comp-seg fill-ripe" style="width: {{ (stats.total_ripe / tot * 100)|round(1) if stats.total_tomatoes > 0 else 0 }}%;"></div>
+    <div class="comp-seg fill-overripe" style="width: {{ (stats.total_overripe / tot * 100)|round(1) if stats.total_tomatoes > 0 else 0 }}%;"></div>
+    <div class="comp-seg fill-spoiled" style="width: {{ (stats.total_spoiled / tot * 100)|round(1) if stats.total_tomatoes > 0 else 0 }}%;"></div>
+  </div>
+  <div class="legend-row">
+    <span><i class="legend-dot fill-unripe"></i>Unripe: <strong>{{ stats.total_unripe }}</strong></span>
+    <span><i class="legend-dot fill-ripe"></i>Ripe: <strong>{{ stats.total_ripe }}</strong></span>
+    <span><i class="legend-dot fill-overripe"></i>Overripe: <strong>{{ stats.total_overripe }}</strong></span>
+    <span><i class="legend-dot fill-spoiled"></i>Spoiled: <strong>{{ stats.total_spoiled }}</strong></span>
+  </div>
+</section>
+
+<!-- Quick Mode Launch Cards -->
 <section class="mode-cards">
   <div class="card mode-card">
-    <h3>Live Camera Inspection</h3>
-    <p>Stream directly from a mobile phone back camera in the tomato farm or a laptop webcam over harvested crates with live tracking and anti-double-counting.</p>
-    <a href="/scanner?mode=live" class="btn btn-primary">Open Live Camera</a>
+    <div>
+      <div class="mode-card-head">
+        <span class="kpi-icon-box">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M23 7l-7 5 7 5V7z"></path>
+            <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+          </svg>
+        </span>
+        <h3>Live Camera Scanner</h3>
+      </div>
+      <p>Stream live from your mobile phone back camera in the tomato farm or a laptop webcam over harvested crates with ByteTrack anti-double-counting.</p>
+    </div>
+    <a href="/scanner?mode=live" class="btn btn-primary">Launch Live Camera</a>
   </div>
+
   <div class="card mode-card">
-    <h3>Video Upload (Live Preview)</h3>
-    <p>Upload a recorded farm walk-through or sorting table video. Watch live bounding-box preview as unique tomato counts update frame by frame.</p>
-    <a href="/scanner?mode=video" class="btn btn-primary">Upload &amp; Preview Video</a>
+    <div>
+      <div class="mode-card-head">
+        <span class="kpi-icon-box">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+          </svg>
+        </span>
+        <h3>Video Upload (Live Play)</h3>
+      </div>
+      <p>Upload any recorded farm walk-through or sorting video. Watch live annotated playback while unique tomato category counts increment frame by frame.</p>
+    </div>
+    <a href="/scanner?mode=video" class="btn btn-primary">Upload &amp; Play Video</a>
   </div>
+
   <div class="card mode-card">
-    <h3>Photo Upload &amp; Grad-CAM</h3>
-    <p>Inspect single or multi-tomato photos, view CNN Grad-CAM visual focus heatmaps, and download an instant PDF quality report.</p>
-    <a href="/scanner?mode=photo" class="btn btn-primary">Analyze Photo</a>
+    <div>
+      <div class="mode-card-head">
+        <span class="kpi-icon-box">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+            <polyline points="21 15 16 10 5 21"></polyline>
+          </svg>
+        </span>
+        <h3>Photo Upload &amp; Grad-CAM</h3>
+      </div>
+      <p>Inspect single or multi-tomato photos, toggle CNN Grad-CAM visual heatmaps, and generate a single-page A4 PDF quality report.</p>
+    </div>
+    <a href="/scanner?mode=photo" class="btn btn-primary">Inspect Photo</a>
   </div>
 </section>
 
+<!-- Searchable & Filterable Inspection History Table -->
 <section class="card">
-  <h2 style="font-size: 1.15rem; margin-bottom: 0.9rem;">Saved Inspection History &amp; PDF Reports</h2>
+  <div class="table-toolbar">
+    <h2 style="font-size: 1.1rem;">Inspection History &amp; Saved PDF Reports</h2>
+    <div style="display: flex; gap: 0.6rem; flex-wrap: wrap;">
+      <select id="modeFilter" class="form-control" style="width: auto; padding: 0.42rem 0.7rem; font-size: 0.85rem;" onchange="filterHistoryTable()">
+        <option value="ALL">All Modes</option>
+        <option value="Live Camera">Live Camera</option>
+        <option value="Uploaded Video">Uploaded Video</option>
+        <option value="Uploaded Photo">Uploaded Photo</option>
+      </select>
+      <input type="text" id="historySearch" class="form-control" style="width: 210px; padding: 0.42rem 0.75rem; font-size: 0.85rem;" placeholder="Filter by date or setting..." oninput="filterHistoryTable()">
+    </div>
+  </div>
+
   {% if history %}
   <div class="table-wrap">
-    <table class="data-table">
+    <table class="data-table" id="historyTable">
       <thead>
         <tr>
-          <th>ID</th>
+          <th>Session</th>
           <th>Date &amp; Time</th>
           <th>Mode</th>
-          <th>Setting</th>
+          <th>Environment</th>
           <th>Total</th>
           <th>Unripe</th>
           <th>Ripe</th>
           <th>Overripe</th>
           <th>Spoiled</th>
-          <th>PDF Report</th>
+          <th>Report</th>
         </tr>
       </thead>
       <tbody>
         {% for item in history %}
-        <tr>
-          <td>#{{ item.id }}</td>
+        <tr data-mode="{{ item.scan_mode }}">
+          <td><strong>#{{ item.id }}</strong></td>
           <td>{{ item.created_at }}</td>
           <td>{{ item.scan_mode }}</td>
           <td>{{ item.environment }}</td>
@@ -76,9 +192,7 @@
           <td><span class="badge badge-overripe">{{ item.overripe_count }}</span></td>
           <td><span class="badge badge-spoiled">{{ item.spoiled_count }}</span></td>
           <td>
-            <a href="/reports/{{ item.id }}/download" class="btn btn-outline" style="padding: 0.35rem 0.7rem; font-size: 0.82rem;">
-              Download PDF
-            </a>
+            <a href="/reports/{{ item.id }}/download" class="btn btn-outline btn-sm">Download PDF</a>
           </td>
         </tr>
         {% endfor %}
@@ -86,7 +200,24 @@
     </table>
   </div>
   {% else %}
-  <p style="color: #58695f; font-size: 0.9rem;">No inspection sessions recorded yet. Start a Live Camera, Video, or Photo scan above.</p>
+  <p style="color: #55685d; font-size: 0.9rem; padding: 0.8rem 0;">
+    No inspection sessions recorded yet. Choose Live Camera, Video Upload, or Photo Upload above to begin.
+  </p>
   {% endif %}
 </section>
+
+<script>
+  function filterHistoryTable() {
+    const modeVal = document.getElementById("modeFilter").value;
+    const query = document.getElementById("historySearch").value.toLowerCase();
+    const rows = document.querySelectorAll("#historyTable tbody tr");
+    rows.forEach(function (row) {
+      const rowMode = row.getAttribute("data-mode");
+      const text = row.textContent.toLowerCase();
+      const modeOk = modeVal === "ALL" || rowMode === modeVal;
+      const textOk = !query || text.indexOf(query) !== -1;
+      row.style.display = modeOk && textOk ? "" : "none";
+    });
+  }
+</script>
 {% endblock %}
