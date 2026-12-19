@@ -1,11 +1,24 @@
 import React, { useState } from "react";
 
-// Plays /static/intro.mp4 fullscreen if present; falls back to vector reticle if not yet added
+// Edge-to-edge fullscreen intro video splash with smooth dissolve transition
 export default function IntroSplash({ onComplete }) {
   const [useFallback, setUseFallback] = useState(false);
+  const [fadingOut, setFadingOut] = useState(false);
+
+  const finishSmoothly = () => {
+    if (fadingOut) return;
+    setFadingOut(true);
+    setTimeout(() => {
+      onComplete();
+    }, 320);
+  };
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#09090b] text-zinc-100 select-none overflow-hidden">
+    <div
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-black text-zinc-100 select-none overflow-hidden transition-opacity duration-300 ${
+        fadingOut ? "opacity-0" : "opacity-100"
+      }`}
+    >
       {!useFallback ? (
         <>
           <video
@@ -13,14 +26,22 @@ export default function IntroSplash({ onComplete }) {
             autoPlay
             muted
             playsInline
-            onEnded={onComplete}
+            onEnded={finishSmoothly}
             onError={() => setUseFallback(true)}
-            className="w-full h-full max-w-4xl max-h-[82vh] object-contain"
+            className="w-screen h-screen object-cover"
+          />
+          {/* Subtle edge vignette so corners blend seamlessly on ultrawide monitors */}
+          <div
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                "radial-gradient(circle at center, transparent 58%, rgba(0,0,0,0.55) 100%)",
+            }}
           />
           <button
             type="button"
-            onClick={onComplete}
-            className="absolute bottom-7 right-7 px-3.5 py-1.5 rounded-full text-[11px] font-medium tracking-wider uppercase bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-zinc-300 transition"
+            onClick={finishSmoothly}
+            className="absolute bottom-6 right-6 z-10 px-4 py-1.5 rounded-full text-[11px] font-medium tracking-wider uppercase bg-black/55 hover:bg-white/15 backdrop-blur-md border border-white/15 text-zinc-200 transition"
           >
             Skip Intro
           </button>
