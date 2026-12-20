@@ -5,6 +5,7 @@ import {
   Download,
   Film,
   Image as ImageIcon,
+  LogIn,
 } from "lucide-react";
 import {
   Bar,
@@ -26,11 +27,13 @@ const TONES = {
   spoiled: "#a78bfa",
 };
 
-// Minimalist monochrome analytics overview dashboard
+// Direct-entry Overview Dashboard working immediately in Guest mode or with Signed-In history
 export default function DashboardView({
+  user,
   dashboard,
   onNavigate,
   onOpenReportModal,
+  onOpenAuthModal,
 }) {
   const stats = dashboard?.stats || {
     total_sessions: 0,
@@ -85,13 +88,57 @@ export default function DashboardView({
 
   return (
     <div className="space-y-6">
+      {/* Guest Quick-Start Notice (only shown when not signed in) */}
+      {!user && (
+        <div className="surface-card px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div className="text-xs text-zinc-600 dark:text-zinc-300">
+            <strong className="font-semibold text-zinc-900 dark:text-white">
+              Quick Guest Access:
+            </strong>{" "}
+            Run any Live Camera, Video, or Photo inspection and download single-page A4 PDF reports immediately without signing in.
+          </div>
+          <button
+            onClick={() => onOpenAuthModal("login")}
+            className="px-3 py-1.5 btn-secondary-clean text-xs inline-flex items-center gap-1.5 shrink-0"
+          >
+            <LogIn className="w-3.5 h-3.5" />
+            <span>Sign In to Keep History</span>
+          </button>
+        </div>
+      )}
+
+      {/* 3 Primary Studio Launchers right at the top for immediate 1-click scanning */}
+      <div className="grid md:grid-cols-3 gap-4">
+        {launchCards.map((m) => {
+          const Icon = m.icon;
+          return (
+            <button
+              key={m.id}
+              onClick={() => onNavigate(m.id)}
+              className="surface-card p-5 text-left group hover:border-zinc-400 dark:hover:border-white/20 transition-all"
+            >
+              <div className="flex items-center justify-between mb-3">
+                <div className="w-9 h-9 rounded-xl surface-subtle flex items-center justify-center text-zinc-700 dark:text-zinc-200">
+                  <Icon className="w-4 h-4 stroke-[1.8]" />
+                </div>
+                <ArrowUpRight className="w-4 h-4 text-zinc-400 group-hover:text-zinc-900 dark:group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition" />
+              </div>
+              <div className="font-semibold text-sm">{m.title}</div>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1 leading-relaxed">
+                {m.desc}
+              </p>
+            </button>
+          );
+        })}
+      </div>
+
       {/* 4 Uniform Minimalist Metric Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
           {
-            label: "Completed Scans",
+            label: "Saved Scans",
             value: stats.total_sessions,
-            sub: "Saved sessions",
+            sub: user ? "In your account" : "Sign in to store",
             dot: "bg-zinc-400",
           },
           {
@@ -128,39 +175,16 @@ export default function DashboardView({
         ))}
       </div>
 
-      {/* 3 Quiet Monochrome Studio Launchers */}
-      <div className="grid md:grid-cols-3 gap-4">
-        {launchCards.map((m) => {
-          const Icon = m.icon;
-          return (
-            <button
-              key={m.id}
-              onClick={() => onNavigate(m.id)}
-              className="surface-card p-5 text-left group hover:border-zinc-400 dark:hover:border-white/20 transition-all"
-            >
-              <div className="flex items-center justify-between mb-3">
-                <div className="w-9 h-9 rounded-xl surface-subtle flex items-center justify-center text-zinc-700 dark:text-zinc-200">
-                  <Icon className="w-4 h-4 stroke-[1.8]" />
-                </div>
-                <ArrowUpRight className="w-4 h-4 text-zinc-400 group-hover:text-zinc-900 dark:group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition" />
-              </div>
-              <div className="font-semibold text-sm">{m.title}</div>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1 leading-relaxed">
-                {m.desc}
-              </p>
-            </button>
-          );
-        })}
-      </div>
-
       {/* Charts Row */}
       <div className="grid lg:grid-cols-12 gap-4">
         <div className="lg:col-span-8 surface-card p-5">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h3 className="text-sm font-semibold">Recent Session Breakdown</h3>
+              <h3 className="text-sm font-semibold">Saved Session Breakdown</h3>
               <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                Last 10 recorded inspections
+                {user
+                  ? "Last 10 recorded inspections in your history"
+                  : "Sign in to track historical trends across batches"}
               </p>
             </div>
           </div>
@@ -194,7 +218,9 @@ export default function DashboardView({
               </ResponsiveContainer>
             ) : (
               <div className="h-full flex items-center justify-center text-xs text-zinc-400">
-                Run an inspection to populate session telemetry
+                {user
+                  ? "Run an inspection to populate saved session telemetry"
+                  : "Guest mode active - historical trends save only when signed in"}
               </div>
             )}
           </div>
@@ -204,7 +230,7 @@ export default function DashboardView({
           <div>
             <h3 className="text-sm font-semibold">Cumulative Ratio</h3>
             <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              {stats.total_tomatoes} total fruit graded
+              {stats.total_tomatoes} saved fruit graded
             </p>
           </div>
 
@@ -238,7 +264,7 @@ export default function DashboardView({
               </ResponsiveContainer>
             ) : (
               <div className="h-full flex items-center justify-center text-xs text-zinc-400">
-                No data yet
+                No saved history yet
               </div>
             )}
           </div>
@@ -262,26 +288,50 @@ export default function DashboardView({
         </div>
       </div>
 
-      {/* Recent Scans List (Click any row to open modal) */}
+      {/* Saved History List */}
       <div className="surface-card p-5">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h3 className="text-sm font-semibold">Recent Inspections</h3>
+            <h3 className="text-sm font-semibold">Saved Inspection History</h3>
             <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              Click any row to preview snapshot and report metrics
+              {user
+                ? "Click any row to preview snapshot and report metrics"
+                : "Sign in to record and revisit past inspection reports"}
             </p>
           </div>
-          <button
-            onClick={() => onNavigate("history")}
-            className="text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:underline"
-          >
-            All Reports
-          </button>
+          {user ? (
+            <button
+              onClick={() => onNavigate("history")}
+              className="text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:underline"
+            >
+              All Reports
+            </button>
+          ) : (
+            <button
+              onClick={() => onOpenAuthModal("login")}
+              className="text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:underline"
+            >
+              Sign In
+            </button>
+          )}
         </div>
 
-        {history.length === 0 ? (
+        {!user ? (
+          <div className="py-8 text-center space-y-3">
+            <p className="text-xs text-zinc-400">
+              You are browsing in Guest Mode. One-off PDF reports download immediately after each scan without saving history.
+            </p>
+            <button
+              onClick={() => onOpenAuthModal("login")}
+              className="px-4 py-2 btn-secondary-clean text-xs inline-flex items-center gap-1.5"
+            >
+              <LogIn className="w-3.5 h-3.5" />
+              <span>Sign In or Register for Saved History</span>
+            </button>
+          </div>
+        ) : history.length === 0 ? (
           <div className="py-8 text-center text-xs text-zinc-400">
-            No inspections recorded yet.
+            No inspections recorded in your account yet.
           </div>
         ) : (
           <div className="overflow-x-auto">

@@ -1,8 +1,7 @@
 import React from "react";
-import { Download, X } from "lucide-react";
+import { Download, LogIn, X } from "lucide-react";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 
-// Muted refined semantic tones used only on thin indicators and chart slices
 const TONES = {
   unripe: "#34d399",
   ripe: "#f43f5e",
@@ -17,12 +16,13 @@ const ACTIONS = {
   spoiled: "Defect reject; isolate immediately from clean crates",
 };
 
-// Clean monochrome executive report modal with snapshot preview and 1-page A4 PDF export
-export default function ReportModal({ report, onClose }) {
+// Report preview modal working for both Guest one-off scans and Signed-In saved scans
+export default function ReportModal({ report, onClose, onOpenAuthModal }) {
   if (!report) return null;
 
   const counts = report.counts || { unripe: 0, ripe: 0, overripe: 0, spoiled: 0 };
   const pcts = report.percentages || { unripe: 0, ripe: 0, overripe: 0, spoiled: 0 };
+  const isSaved = report.saved_to_history !== false;
 
   const pieData = [
     { name: "Unripe", value: counts.unripe, color: TONES.unripe },
@@ -40,11 +40,10 @@ export default function ReportModal({ report, onClose }) {
         onClick={(e) => e.stopPropagation()}
         className="w-full max-w-3xl max-h-[90vh] overflow-y-auto surface-card p-6 sm:p-7 shadow-2xl animate-fade-up"
       >
-        {/* Header */}
         <div className="flex items-start justify-between gap-4 pb-5 border-b border-zinc-200/80 dark:border-white/[0.07]">
           <div>
             <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
-              Inspection Report #{report.session_id}
+              Inspection Report #{report.session_id} {!isSaved && " (One-Off Guest Scan)"}
             </div>
             <h2 className="text-lg font-semibold tracking-tight mt-0.5">
               Batch Quality Summary
@@ -62,7 +61,6 @@ export default function ReportModal({ report, onClose }) {
           </button>
         </div>
 
-        {/* 4 Clean Monochrome Metric Tiles */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 my-5">
           {[
             { label: "Total Fruit", val: report.total_count, sub: "100%", dot: "bg-zinc-400" },
@@ -83,7 +81,6 @@ export default function ReportModal({ report, onClose }) {
           ))}
         </div>
 
-        {/* Snapshot + Breakdown Grid */}
         <div className="grid md:grid-cols-12 gap-4 mb-6">
           <div className="md:col-span-7 rounded-xl overflow-hidden bg-carbon-950 border border-white/[0.07] flex items-center justify-center min-h-[210px] p-2">
             {report.snapshot_url ? (
@@ -146,11 +143,25 @@ export default function ReportModal({ report, onClose }) {
           </div>
         </div>
 
-        {/* Footer Actions */}
-        <div className="flex items-center justify-between gap-4 pt-4 border-t border-zinc-200/80 dark:border-white/[0.07]">
-          <span className="text-[11px] text-zinc-400 dark:text-zinc-500">
-            Single-page A4 executive layout
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-zinc-200/80 dark:border-white/[0.07]">
+          {isSaved ? (
+            <span className="text-[11px] text-zinc-400 dark:text-zinc-500">
+              Saved to your personal inspection history
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                if (onOpenAuthModal) onOpenAuthModal("login");
+              }}
+              className="text-[11px] text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white inline-flex items-center gap-1.5 underline underline-offset-2"
+            >
+              <LogIn className="w-3 h-3" />
+              <span>One-off guest scan (not saved) - Sign in to save future history</span>
+            </button>
+          )}
+
           <div className="flex items-center gap-2.5">
             <button onClick={onClose} className="px-4 py-2 btn-secondary-clean text-xs">
               Close

@@ -79,7 +79,7 @@ def _fit_box_dimensions(
 
 
 def generate_inspection_pdf(
-    session_id: int,
+    session_id,
     inspector_name: str,
     scan_mode: str,
     environment: str,

@@ -8,6 +8,7 @@ import {
   Film,
   Image as ImageIcon,
   LayoutGrid,
+  LogIn,
   LogOut,
   Menu,
   Moon,
@@ -18,11 +19,12 @@ import {
 } from "lucide-react";
 import { useTheme } from "../context/ThemeContext";
 
-// Minimalist monochrome sidebar layout with quiet telemetry status header
+// Minimalist monochrome sidebar supporting both Guest one-off mode and Logged-In history mode
 export default function AppShell({
   user,
   activeView,
   onNavigate,
+  onOpenAuthModal,
   onLogout,
   systemInfo,
   children,
@@ -70,7 +72,6 @@ export default function AppShell({
           collapsed ? "w-[68px]" : "w-[236px]"
         } ${mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}
       >
-        {/* Brand Row */}
         <div className="h-14 px-4 flex items-center justify-between border-b border-zinc-200/80 dark:border-white/[0.06]">
           <button
             onClick={() => handleSelect("dashboard")}
@@ -107,7 +108,6 @@ export default function AppShell({
           </button>
         </div>
 
-        {/* Navigation Links */}
         <nav className="flex-1 py-4 px-2.5 space-y-1 overflow-y-auto">
           {navItems.map((item) => {
             const Icon = item.icon;
@@ -129,7 +129,6 @@ export default function AppShell({
             );
           })}
 
-          {/* Quiet Mobile Wi-Fi Link Box */}
           {!collapsed && systemInfo?.mobile_url && (
             <div className="mt-6 mx-0.5 p-3 surface-subtle">
               <div className="flex items-center justify-between text-[11px] font-medium text-zinc-500 dark:text-zinc-400 mb-1">
@@ -149,7 +148,7 @@ export default function AppShell({
           )}
         </nav>
 
-        {/* Bottom Profile & Appearance Controls */}
+        {/* Bottom Appearance & Optional History Account Footer */}
         <div className="p-2.5 border-t border-zinc-200/80 dark:border-white/[0.06] space-y-1.5">
           <button
             onClick={toggleTheme}
@@ -159,7 +158,7 @@ export default function AppShell({
             {!collapsed && <span>{dark ? "Light Appearance" : "Dark Appearance"}</span>}
           </button>
 
-          {user && (
+          {user ? (
             <div className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-xl surface-subtle">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="w-7 h-7 rounded-full bg-zinc-900 dark:bg-zinc-200 text-white dark:text-zinc-950 font-semibold text-xs flex items-center justify-center shrink-0">
@@ -169,26 +168,34 @@ export default function AppShell({
                   <div className="min-w-0">
                     <div className="text-xs font-medium truncate">{user.full_name}</div>
                     <div className="text-[10px] text-zinc-400 dark:text-zinc-500 truncate">
-                      {user.email}
+                      History Sync On
                     </div>
                   </div>
                 )}
               </div>
               <button
                 onClick={onLogout}
-                title="Sign Out"
+                title="Sign Out to Guest Mode"
                 className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition shrink-0"
               >
                 <LogOut className="w-3.5 h-3.5" />
               </button>
             </div>
+          ) : (
+            <button
+              onClick={() => onOpenAuthModal("login")}
+              title="Sign in to save inspection history"
+              className="w-full flex items-center justify-center gap-2 px-3 py-2 btn-secondary-clean text-xs"
+            >
+              <LogIn className="w-3.5 h-3.5 shrink-0" />
+              {!collapsed && <span>Sign In for History</span>}
+            </button>
           )}
         </div>
       </aside>
 
       {/* Main Workspace */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Clean Minimal Top Bar */}
         <header className="h-14 px-4 lg:px-8 flex items-center justify-between border-b border-zinc-200/80 dark:border-white/[0.06] bg-white/80 dark:bg-carbon-950/80 backdrop-blur-md sticky top-0 z-30">
           <div className="flex items-center gap-3">
             <button
@@ -200,11 +207,15 @@ export default function AppShell({
             <h1 className="text-sm font-semibold tracking-tight">
               {navItems.find((n) => n.id === activeView)?.label || "Console"}
             </h1>
+            {!user && (
+              <span className="hidden sm:inline-flex px-2 py-0.5 rounded-md surface-subtle text-[10px] font-medium text-zinc-500 dark:text-zinc-400">
+                Guest Mode
+              </span>
+            )}
           </div>
 
-          <div className="flex items-center gap-3">
-            {/* Subtle monochrome telemetry pill */}
-            <div className="hidden sm:flex items-center gap-2 px-3 py-1 rounded-full surface-subtle text-[11px] text-zinc-500 dark:text-zinc-400">
+          <div className="flex items-center gap-2.5">
+            <div className="hidden md:flex items-center gap-2 px-3 py-1 rounded-full surface-subtle text-[11px] text-zinc-500 dark:text-zinc-400">
               <span
                 className={`w-1.5 h-1.5 rounded-full ${
                   isTrained ? "bg-emerald-400" : "bg-amber-400"
@@ -212,6 +223,16 @@ export default function AppShell({
               />
               <span>{isTrained ? "Trained Model Active" : "Preview Mode (Untrained)"}</span>
             </div>
+
+            {!user && (
+              <button
+                onClick={() => onOpenAuthModal("login")}
+                className="px-3 py-1.5 btn-secondary-clean text-xs inline-flex items-center gap-1.5"
+              >
+                <LogIn className="w-3.5 h-3.5" />
+                <span>Sign In</span>
+              </button>
+            )}
 
             {!activeView.startsWith("studio-") && (
               <button

@@ -1,4 +1,4 @@
-"""FastAPI backend API and React SPA host for TomatoVision (ML_Group_37)."""
+"""FastAPI backend API and React SPA host supporting both Guest one-off scans and Logged-In history."""
 
 import argparse
 import base64
@@ -62,17 +62,19 @@ templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 vision_engine = TomatoVisionEngine()
 active_live_sessions: Dict[str, Dict] = {}
 active_video_jobs: Dict[str, Dict] = {}
+# Temporary in-memory registry for one-off guest PDF reports (not saved to user DB history)
+guest_reports_cache: Dict[str, Dict] = {}
 
 
 class LoginPayload(BaseModel):
-    """JSON request body for React sign-in."""
+    """JSON request body for optional history sign-in."""
 
     email: str
     password: str
 
 
 class RegisterPayload(BaseModel):
-    """JSON request body for React account creation."""
+    """JSON request body for optional account registration."""
 
     full_name: str
     email: str
@@ -88,7 +90,7 @@ def _encode_bgr_to_base64_jpeg(bgr_image: np.ndarray, quality: int = 82) -> str:
 
 
 def _get_logged_in_user(request: Request) -> Optional[Dict]:
-    """Read and verify the signed session cookie, returning the user record if valid."""
+    """Return signed-in user dictionary if session cookie is present and valid, else None."""
     token = request.cookies.get(COOKIE_NAME)
     user_id = verify_session_token(token)
     if user_id is None:
@@ -96,8 +98,22 @@ def _get_logged_in_user(request: Request) -> Optional[Dict]:
     return get_user_by_id(user_id)
 
 
+def _empty_guest_stats() -> Dict:
+    """Default zeroed dashboard KPIs shown in Guest mode."""
+    return {
+        "total_sessions": 0,
+        "total_tomatoes": 0,
+        "total_unripe": 0,
+        "total_ripe": 0,
+        "total_overripe": 0,
+        "total_spoiled": 0,
+        "marketable_pct": 0.0,
+        "spoiled_pct": 0.0,
+    }
+
+
 def _format_report_record(record: Dict) -> Dict:
-    """Convert a SQLite scan_sessions row into clean JSON for the React modal and history table."""
+    """Convert a SQLite scan_sessions row into JSON for the React modal and history table."""
     sid = int(record["id"])
     counts = {
         "unripe": int(record["unripe_count"]),
@@ -112,6 +128,7 @@ def _format_report_record(record: Dict) -> Dict:
     has_snap = bool(record.get("snapshot_path") and Path(record["snapshot_path"]).exists())
     return {
         "session_id": sid,
+        "saved_to_history": True,
         "scan_mode": record["scan_mode"],
         "environment": record["environment"],
         "created_at": record["created_at"],
@@ -126,73 +143,128 @@ def _format_report_record(record: Dict) -> Dict:
 
 
 def _finalize_and_persist_report(
-    user: Dict,
+    user: Optional[Dict],
     scan_mode: str,
     environment: str,
     counts: Dict[str, int],
     spoiled_threshold: float,
     snapshot_bgr: Optional[np.ndarray],
 ) -> Dict:
-    """Save scan results to SQLite, build single-page A4 PDF, and return report JSON."""
+    """Build single-page A4 PDF; save permanently to SQLite if logged in, or serve ephemeral guest report."""
     created_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    snap_path_str: Optional[str] = None
-
-    session_id = save_scan_session(
-        user_id=int(user["id"]),
-        scan_mode=scan_mode,
-        environment=environment,
-        counts=counts,
-        spoiled_threshold=spoiled_threshold,
-        model_status=vision_engine.model_status,
-    )
-
-    if snapshot_bgr is not None:
-        snap_file = GENERATED_REPORTS_DIR / f"snapshot_session_{session_id}.jpg"
-        cv2.imwrite(str(snap_file), snapshot_bgr, [int(cv2.IMWRITE_JPEG_QUALITY), 90])
-        snap_path_str = str(snap_file)
-
-    pdf_file = generate_inspection_pdf(
-        session_id=session_id,
-        inspector_name=user["full_name"],
-        scan_mode=scan_mode,
-        environment=environment,
-        created_at=created_at,
-        counts=counts,
-        spoiled_threshold=spoiled_threshold,
-        model_status=vision_engine.model_status,
-        existing_snapshot_path=Path(snap_path_str) if snap_path_str else None,
-    )
-    update_scan_pdf_path(session_id, str(pdf_file), snapshot_path=snap_path_str)
-
-    total = sum(int(counts.get(c, 0)) for c in CLASS_NAMES)
+    clean_counts = {c: int(counts.get(c, 0)) for c in CLASS_NAMES}
+    total = sum(clean_counts.values())
     percentages = {
-        c: round((int(counts.get(c, 0)) / total) * 100.0, 1) if total > 0 else 0.0
+        c: round((clean_counts[c] / total) * 100.0, 1) if total > 0 else 0.0
         for c in CLASS_NAMES
     }
 
+    # Authenticated path: persist session and PDF into SQLite user history
+    if user is not None:
+        snap_path_str: Optional[str] = None
+        session_id = save_scan_session(
+            user_id=int(user["id"]),
+            scan_mode=scan_mode,
+            environment=environment,
+            counts=clean_counts,
+            spoiled_threshold=spoiled_threshold,
+            model_status=vision_engine.model_status,
+        )
+        if snapshot_bgr is not None:
+            snap_file = GENERATED_REPORTS_DIR / f"snapshot_session_{session_id}.jpg"
+            cv2.imwrite(str(snap_file), snapshot_bgr, [int(cv2.IMWRITE_JPEG_QUALITY), 90])
+            snap_path_str = str(snap_file)
+
+        pdf_file = generate_inspection_pdf(
+            session_id=session_id,
+            inspector_name=user["full_name"],
+            scan_mode=scan_mode,
+            environment=environment,
+            created_at=created_at,
+            counts=clean_counts,
+            spoiled_threshold=spoiled_threshold,
+            model_status=vision_engine.model_status,
+            existing_snapshot_path=Path(snap_path_str) if snap_path_str else None,
+        )
+        update_scan_pdf_path(session_id, str(pdf_file), snapshot_path=snap_path_str)
+
+        return {
+            "session_id": session_id,
+            "saved_to_history": True,
+            "scan_mode": scan_mode,
+            "environment": environment,
+            "created_at": created_at,
+            "total_count": total,
+            "counts": clean_counts,
+            "percentages": percentages,
+            "spoiled_threshold": round(float(spoiled_threshold), 2),
+            "model_status": vision_engine.model_status,
+            "snapshot_url": f"/api/reports/{session_id}/snapshot" if snap_path_str else None,
+            "pdf_download_url": f"/reports/{session_id}/download",
+        }
+
+    # Guest one-off path: generate temporary downloadable A4 PDF without storing DB history
+    guest_token = uuid.uuid4().hex[:12]
+    guest_tag = f"G-{guest_token[:5].upper()}"
+    guest_snap: Optional[Path] = None
+    if snapshot_bgr is not None:
+        guest_snap = GENERATED_REPORTS_DIR / f"snapshot_guest_{guest_token}.jpg"
+        cv2.imwrite(str(guest_snap), snapshot_bgr, [int(cv2.IMWRITE_JPEG_QUALITY), 90])
+
+    pdf_file = generate_inspection_pdf(
+        session_id=guest_tag,
+        inspector_name="Guest Inspector (One-Off Session)",
+        scan_mode=scan_mode,
+        environment=environment,
+        created_at=created_at,
+        counts=clean_counts,
+        spoiled_threshold=spoiled_threshold,
+        model_status=vision_engine.model_status,
+        existing_snapshot_path=guest_snap,
+    )
+
+    # Evict oldest guest entry if cache grows beyond 30 ephemeral scans
+    if len(guest_reports_cache) >= 30:
+        oldest_key = next(iter(guest_reports_cache))
+        old_entry = guest_reports_cache.pop(oldest_key, {})
+        for fkey in ("pdf_path", "snapshot_path"):
+            p_str = old_entry.get(fkey)
+            if p_str and Path(p_str).exists():
+                try:
+                    Path(p_str).unlink()
+                except OSError:
+                    pass
+
+    guest_reports_cache[guest_token] = {
+        "pdf_path": str(pdf_file),
+        "snapshot_path": str(guest_snap) if guest_snap else None,
+        "tag": guest_tag,
+    }
+
     return {
-        "session_id": session_id,
+        "session_id": guest_tag,
+        "saved_to_history": False,
         "scan_mode": scan_mode,
         "environment": environment,
         "created_at": created_at,
         "total_count": total,
-        "counts": {c: int(counts.get(c, 0)) for c in CLASS_NAMES},
+        "counts": clean_counts,
         "percentages": percentages,
         "spoiled_threshold": round(float(spoiled_threshold), 2),
         "model_status": vision_engine.model_status,
-        "snapshot_url": f"/api/reports/{session_id}/snapshot" if snap_path_str else None,
-        "pdf_download_url": f"/reports/{session_id}/download",
+        "snapshot_url": f"/api/guest-reports/{guest_token}/snapshot" if guest_snap else None,
+        "pdf_download_url": f"/reports/guest/{guest_token}/download",
     }
 
 
 # ---------------------------------------------------------------------------
-# JSON REST Endpoints for React SPA
+# JSON REST Endpoints for React SPA (Guest + Optional Auth)
 # ---------------------------------------------------------------------------
 
 
 @app.get("/api/system/info")
 def api_system_info(request: Request):
-    """Return engine status, mobile Wi-Fi HTTPS link, and default threshold for React."""
+    """Return engine status, mobile Wi-Fi HTTPS link, and default threshold."""
     scheme = request.url.scheme
     port = request.url.port or 8000
     return JSONResponse(
@@ -208,14 +280,14 @@ def api_system_info(request: Request):
 
 @app.get("/api/auth/me")
 def api_auth_me(request: Request):
-    """Return currently signed-in user session for React startup hydration."""
+    """Return currently signed-in user session, or authenticated=False for guest mode."""
     user = _get_logged_in_user(request)
     return JSONResponse({"authenticated": bool(user), "user": user})
 
 
 @app.post("/api/auth/login")
 def api_auth_login(payload: LoginPayload):
-    """Authenticate user via JSON and attach signed HTTP-only session cookie."""
+    """Authenticate user via JSON to unlock persistent history."""
     user_record = get_user_by_email(payload.email)
     if not user_record or not verify_password(payload.password, user_record["password_hash"]):
         raise HTTPException(status_code=401, detail="Invalid email address or password.")
@@ -235,7 +307,7 @@ def api_auth_login(payload: LoginPayload):
 
 @app.post("/api/auth/register")
 def api_auth_register(payload: RegisterPayload):
-    """Register a new user via JSON and immediately issue a signed session cookie."""
+    """Register an account via JSON so future scans save to personal history."""
     if not payload.full_name.strip():
         raise HTTPException(status_code=400, detail="Full name is required.")
     if len(payload.password.strip()) < 6:
@@ -261,7 +333,7 @@ def api_auth_register(payload: RegisterPayload):
 
 @app.post("/api/auth/logout")
 def api_auth_logout():
-    """Clear session cookie from React client."""
+    """Sign out and return cleanly to Guest mode."""
     resp = JSONResponse({"authenticated": False})
     resp.delete_cookie(COOKIE_NAME)
     return resp
@@ -269,19 +341,22 @@ def api_auth_logout():
 
 @app.get("/api/dashboard")
 def api_dashboard_data(request: Request):
-    """Return KPI statistics and formatted inspection history list for React charts and tables."""
+    """Return saved KPI stats and history if signed in, or clean Guest defaults otherwise."""
     user = _get_logged_in_user(request)
-    if not user:
-        raise HTTPException(status_code=401, detail="Authentication required.")
-
-    stats = get_user_dashboard_stats(user["id"])
-    raw_history = get_user_scan_history(user["id"], limit=60)
-    formatted_history = [_format_report_record(r) for r in raw_history]
     scheme = request.url.scheme
     port = request.url.port or 8000
 
+    if user:
+        stats = get_user_dashboard_stats(user["id"])
+        raw_history = get_user_scan_history(user["id"], limit=60)
+        formatted_history = [_format_report_record(r) for r in raw_history]
+    else:
+        stats = _empty_guest_stats()
+        formatted_history = []
+
     return JSONResponse(
         {
+            "authenticated": bool(user),
             "user": user,
             "stats": stats,
             "history": formatted_history,
@@ -292,25 +367,12 @@ def api_dashboard_data(request: Request):
     )
 
 
-@app.get("/api/reports/{session_id}")
-def api_get_single_report(session_id: int, request: Request):
-    """Return metadata for a specific saved scan session for the in-app report modal."""
-    user = _get_logged_in_user(request)
-    if not user:
-        raise HTTPException(status_code=401, detail="Authentication required.")
-
-    record = get_scan_by_id(session_id=session_id, user_id=user["id"])
-    if not record:
-        raise HTTPException(status_code=404, detail="Report session not found.")
-    return JSONResponse(_format_report_record(record))
-
-
 @app.get("/api/reports/{session_id}/snapshot")
 def api_get_report_snapshot(session_id: int, request: Request):
-    """Serve the saved annotated inspection snapshot image for the React report modal."""
+    """Serve saved annotated inspection snapshot for a signed-in user's history item."""
     user = _get_logged_in_user(request)
     if not user:
-        raise HTTPException(status_code=401, detail="Authentication required.")
+        raise HTTPException(status_code=401, detail="Sign in required for saved history.")
 
     record = get_scan_by_id(session_id=session_id, user_id=user["id"])
     if not record or not record.get("snapshot_path"):
@@ -322,12 +384,40 @@ def api_get_report_snapshot(session_id: int, request: Request):
     return FileResponse(path=str(snap_path), media_type="image/jpeg")
 
 
+@app.get("/api/guest-reports/{guest_token}/snapshot")
+def api_get_guest_snapshot(guest_token: str):
+    """Serve ephemeral annotated snapshot for a one-off guest scan."""
+    entry = guest_reports_cache.get(guest_token)
+    if not entry or not entry.get("snapshot_path"):
+        raise HTTPException(status_code=404, detail="Guest snapshot expired or unavailable.")
+    snap_path = Path(entry["snapshot_path"])
+    if not snap_path.exists():
+        raise HTTPException(status_code=404, detail="Guest snapshot missing.")
+    return FileResponse(path=str(snap_path), media_type="image/jpeg")
+
+
+@app.get("/reports/guest/{guest_token}/download")
+def download_guest_pdf_report(guest_token: str):
+    """Download single-page A4 PDF report for a one-off guest scan without requiring sign-in."""
+    entry = guest_reports_cache.get(guest_token)
+    if not entry or not entry.get("pdf_path"):
+        raise HTTPException(status_code=404, detail="Guest PDF report expired or not found.")
+    pdf_path = Path(entry["pdf_path"])
+    if not pdf_path.exists():
+        raise HTTPException(status_code=404, detail="Guest PDF file missing.")
+    return FileResponse(
+        path=str(pdf_path),
+        media_type="application/pdf",
+        filename=f"TomatoVision_Report_{entry['tag']}.pdf",
+    )
+
+
 @app.get("/reports/{session_id}/download")
 def download_pdf_report(session_id: int, request: Request):
-    """Download single-page A4 PDF report belonging to the authenticated user."""
+    """Download saved single-page A4 PDF report belonging to a signed-in user."""
     user = _get_logged_in_user(request)
     if not user:
-        return RedirectResponse(url="/login", status_code=303)
+        raise HTTPException(status_code=401, detail="Sign in required to access saved reports.")
 
     record = get_scan_by_id(session_id=session_id, user_id=user["id"])
     if not record:
@@ -363,7 +453,7 @@ def download_pdf_report(session_id: int, request: Request):
 
 
 # ---------------------------------------------------------------------------
-# Vision Studio APIs: Live Camera, Uploaded Video SSE, and Photo + Grad-CAM
+# Vision Studio APIs (Open to BOTH Guest One-Off Users and Signed-In Users)
 # ---------------------------------------------------------------------------
 
 
@@ -373,11 +463,8 @@ def start_live_session(
     environment: str = Form("Farm / On-Vine"),
     spoiled_threshold: float = Form(DEFAULT_SPOILED_THRESHOLD),
 ):
-    """Initialize a stateful ByteTrack session for live camera frames."""
+    """Initialize a stateful ByteTrack session for live camera frames (guest or signed-in)."""
     user = _get_logged_in_user(request)
-    if not user:
-        raise HTTPException(status_code=401, detail="Authentication required.")
-
     live_id = uuid.uuid4().hex
     tracker = VideoTrackingSession(
         engine=vision_engine,
@@ -395,18 +482,13 @@ def start_live_session(
 
 @app.post("/api/live/frame")
 async def process_live_frame(
-    request: Request,
     live_id: str = Form(...),
     spoiled_threshold: float = Form(DEFAULT_SPOILED_THRESHOLD),
     frame: UploadFile = File(...),
 ):
     """Process one live camera frame, returning annotated JPEG, counts, and crop thumbnails."""
-    user = _get_logged_in_user(request)
-    if not user:
-        raise HTTPException(status_code=401, detail="Authentication required.")
-
     ctx = active_live_sessions.get(live_id)
-    if not ctx or ctx["user"]["id"] != user["id"]:
+    if not ctx:
         raise HTTPException(status_code=404, detail="Live session not found.")
 
     raw_bytes = await frame.read()
@@ -433,19 +515,16 @@ async def process_live_frame(
 
 @app.post("/api/live/stop")
 def stop_live_session(request: Request, live_id: str = Form(...)):
-    """Finalize live camera session, persist to SQLite, and return single-page PDF metadata."""
-    user = _get_logged_in_user(request)
-    if not user:
-        raise HTTPException(status_code=401, detail="Authentication required.")
-
+    """Finalize live camera session; persist to history if logged in, or build guest PDF."""
     ctx = active_live_sessions.pop(live_id, None)
-    if not ctx or ctx["user"]["id"] != user["id"]:
+    if not ctx:
         raise HTTPException(status_code=404, detail="Live session not found.")
 
+    current_user = _get_logged_in_user(request) or ctx["user"]
     tracker: VideoTrackingSession = ctx["tracker"]
     summary = tracker.build_session_summary()
     report_meta = _finalize_and_persist_report(
-        user=user,
+        user=current_user,
         scan_mode="Live Camera",
         environment=ctx["environment"],
         counts=summary["counts"],
@@ -464,9 +543,6 @@ async def upload_video_for_live_preview(
 ):
     """Save an uploaded video clip and create a streaming ByteTrack preview job."""
     user = _get_logged_in_user(request)
-    if not user:
-        raise HTTPException(status_code=401, detail="Authentication required.")
-
     suffix = Path(video_file.filename or "clip.mp4").suffix.lower()
     if suffix not in {".mp4", ".mov", ".avi", ".mkv", ".webm"}:
         raise HTTPException(status_code=400, detail="Unsupported video file format.")
@@ -493,14 +569,10 @@ async def upload_video_for_live_preview(
 
 
 @app.post("/api/video/stop/{job_id}")
-def request_uploaded_video_stop(job_id: str, request: Request):
+def request_uploaded_video_stop(job_id: str):
     """Signal a running uploaded video stream to stop early and generate its PDF report."""
-    user = _get_logged_in_user(request)
-    if not user:
-        raise HTTPException(status_code=401, detail="Authentication required.")
-
     job = active_video_jobs.get(job_id)
-    if not job or job["user"]["id"] != user["id"]:
+    if not job:
         raise HTTPException(status_code=404, detail="Video analysis job not found.")
 
     job["stop_requested"] = True
@@ -510,13 +582,11 @@ def request_uploaded_video_stop(job_id: str, request: Request):
 @app.get("/api/video/stream/{job_id}")
 def stream_uploaded_video_analysis(job_id: str, request: Request):
     """Stream annotated video frames, live running counts, and crop thumbnails via SSE."""
-    user = _get_logged_in_user(request)
-    if not user:
-        raise HTTPException(status_code=401, detail="Authentication required.")
-
     job = active_video_jobs.get(job_id)
-    if not job or job["user"]["id"] != user["id"]:
+    if not job:
         raise HTTPException(status_code=404, detail="Video analysis job not found.")
+
+    current_user = _get_logged_in_user(request) or job["user"]
 
     def event_generator():
         video_path: Path = job["video_path"]
@@ -561,7 +631,7 @@ def stream_uploaded_video_analysis(job_id: str, request: Request):
 
         summary = tracker.build_session_summary()
         report_meta = _finalize_and_persist_report(
-            user=job["user"],
+            user=current_user,
             scan_mode="Uploaded Video",
             environment=job["environment"],
             counts=summary["counts"],
@@ -581,11 +651,8 @@ async def analyze_uploaded_photo(
     spoiled_threshold: float = Form(DEFAULT_SPOILED_THRESHOLD),
     photo_file: UploadFile = File(...),
 ):
-    """Detect, count, and grade tomatoes in an uploaded photo and return crops + PDF report."""
+    """Detect, count, and grade tomatoes in an uploaded photo (guest or signed-in)."""
     user = _get_logged_in_user(request)
-    if not user:
-        raise HTTPException(status_code=401, detail="Authentication required.")
-
     raw_bytes = await photo_file.read()
     arr = np.frombuffer(raw_bytes, dtype=np.uint8)
     bgr = cv2.imdecode(arr, cv2.IMREAD_COLOR)
@@ -631,27 +698,18 @@ async def analyze_uploaded_photo(
 # ---------------------------------------------------------------------------
 
 
-def _serve_react_or_fallback(request: Request, fallback_template: str, ctx: Dict):
-    """Serve compiled React SPA index.html when built, otherwise render Jinja2 fallback."""
-    spa_index = FRONTEND_DIST_DIR / "index.html"
-    if spa_index.exists():
-        return FileResponse(str(spa_index), media_type="text/html")
-    return templates.TemplateResponse(request, fallback_template, ctx)
-
-
 @app.get("/", response_class=HTMLResponse)
-def spa_root(request: Request):
-    """Serve React Hero Landing Page or fallback redirect."""
+def spa_root():
+    """Serve React SPA directly into the Dashboard after the intro animation."""
     spa_index = FRONTEND_DIST_DIR / "index.html"
     if spa_index.exists():
         return FileResponse(str(spa_index), media_type="text/html")
-    user = _get_logged_in_user(request)
-    return RedirectResponse(url="/dashboard" if user else "/login", status_code=303)
+    return RedirectResponse(url="/dashboard", status_code=303)
 
 
 @app.get("/{full_path:path}", response_class=HTMLResponse)
-def spa_catch_all(full_path: str, request: Request):
-    """Route client-side React paths (/login, /dashboard, /studio, /history) to index.html."""
+def spa_catch_all(full_path: str):
+    """Route client-side React paths (/dashboard, /studio, /history) to index.html."""
     if full_path.startswith("api/") or full_path.startswith("reports/"):
         raise HTTPException(status_code=404, detail="Endpoint not found.")
 
