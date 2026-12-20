@@ -24,20 +24,20 @@ import {
 } from "recharts";
 
 const TONES = {
-  unripe: "#34d399",
-  ripe: "#22d3ee",
-  overripe: "#fbbf24",
-  spoiled: "#f43f5e",
+  unripe: "#4D7B73",
+  ripe: "#8FB8AE",
+  overripe: "#C89B54",
+  spoiled: "#C2646E",
 };
 
 const DOTS = {
-  unripe: "bg-emerald-400",
-  ripe: "bg-cyan-400",
-  overripe: "bg-amber-400",
-  spoiled: "bg-rose-500",
+  unripe: "bg-fern-600",
+  ripe: "bg-fern-400",
+  overripe: "bg-[#C89B54]",
+  spoiled: "bg-[#C2646E]",
 };
 
-// High-contrast Obsidian + Cyan Vision Studio with human-friendly labels
+// Midnight Fern frosted-glass Vision Studio with human-friendly labels
 export default function VisionStudioView({
   mode = "live",
   onModeChange,
@@ -393,8 +393,8 @@ export default function VisionStudioView({
                     onClick={() => switchModeSafe(t.id)}
                     className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition ${
                       active
-                        ? "bg-cyan-400/15 text-cyan-600 dark:text-cyan-300 border border-cyan-400/30"
-                        : "text-slate-500 hover:text-slate-900 dark:hover:text-slate-200 border border-transparent"
+                        ? "bg-fern-800/80 text-fern-100 border border-fern-400/35 shadow-sm"
+                        : "text-fern-600 dark:text-fern-400 hover:text-fern-950 dark:hover:text-fern-100 border border-transparent"
                     }`}
                   >
                     <Icon className="w-3.5 h-3.5" />
@@ -415,9 +415,9 @@ export default function VisionStudioView({
               </select>
 
               <div className="flex items-center gap-2 px-3 py-1.5 surface-subtle text-xs">
-                <Sliders className="w-3.5 h-3.5 text-cyan-400" />
-                <span className="text-slate-500 dark:text-slate-400">Sensitivity</span>
-                <span className="font-mono font-semibold text-cyan-500 dark:text-cyan-300 w-8">
+                <Sliders className="w-3.5 h-3.5 text-fern-600 dark:text-fern-400" />
+                <span className="text-fern-600 dark:text-fern-400">Sensitivity</span>
+                <span className="font-mono font-semibold text-fern-900 dark:text-fern-100 w-8">
                   {threshold.toFixed(2)}
                 </span>
                 <input
@@ -427,14 +427,14 @@ export default function VisionStudioView({
                   step="0.05"
                   value={threshold}
                   onChange={(e) => setThreshold(parseFloat(e.target.value))}
-                  className="w-20 accent-cyan-400"
+                  className="w-20 accent-fern-400"
                 />
               </div>
             </div>
           </div>
 
           {mode === "live" && (
-            <div className="flex flex-wrap items-center justify-between gap-2.5 pt-3 border-t border-slate-200/80 dark:border-white/[0.07]">
+            <div className="flex flex-wrap items-center justify-between gap-2.5 pt-3 border-t border-fern-400/25 dark:border-fern-400/15">
               <select
                 value={facingMode}
                 onChange={(e) => handleFacingChange(e.target.value)}
@@ -452,7 +452,7 @@ export default function VisionStudioView({
                     onClick={() => openCameraPreview(facingMode)}
                     className="px-3.5 py-2 btn-secondary-clean text-xs inline-flex items-center gap-1.5"
                   >
-                    <Video className="w-3.5 h-3.5 text-cyan-400" />
+                    <Video className="w-3.5 h-3.5 text-fern-600 dark:text-fern-400" />
                     <span>Preview Camera</span>
                   </button>
                 )}
@@ -470,7 +470,7 @@ export default function VisionStudioView({
                   <button
                     type="button"
                     onClick={stopLiveAndGenerateReport}
-                    className="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white inline-flex items-center gap-1.5 transition"
+                    className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#B34D57] hover:bg-[#C2646E] text-white inline-flex items-center gap-1.5 transition"
                   >
                     <Square className="w-3.5 h-3.5" />
                     <span>Stop &amp; Create Report</span>
@@ -481,11 +481,11 @@ export default function VisionStudioView({
           )}
 
           {mode === "video" && (
-            <div className="space-y-2.5 pt-3 border-t border-slate-200/80 dark:border-white/[0.07]">
+            <div className="space-y-2.5 pt-3 border-t border-fern-400/25 dark:border-fern-400/15">
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-                <label className="flex-1 cursor-pointer px-3.5 py-2.5 rounded-xl border border-dashed border-slate-300 dark:border-white/15 hover:border-cyan-400/50 surface-subtle flex items-center gap-2.5 transition">
-                  <Upload className="w-4 h-4 text-cyan-400 shrink-0" />
-                  <span className="text-xs truncate text-slate-600 dark:text-slate-300">
+                <label className="flex-1 cursor-pointer px-3.5 py-2.5 rounded-xl border border-dashed border-fern-400/45 dark:border-fern-400/25 hover:border-fern-400/60 surface-subtle flex items-center gap-2.5 transition">
+                  <Upload className="w-4 h-4 text-fern-600 dark:text-fern-400 shrink-0" />
+                  <span className="text-xs truncate text-fern-800 dark:text-fern-100">
                     {videoFile
                       ? `${videoFile.name} (${(videoFile.size / (1024 * 1024)).toFixed(1)} MB)`
                       : "Select or drop video file (.mp4, .mov, .avi, .webm)"}
@@ -511,7 +511,7 @@ export default function VisionStudioView({
                   <button
                     type="button"
                     onClick={stopVideoStreamEarly}
-                    className="px-4 py-2.5 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white inline-flex items-center justify-center gap-1.5 shrink-0 transition"
+                    className="px-4 py-2.5 rounded-xl text-xs font-semibold bg-[#B34D57] hover:bg-[#C2646E] text-white inline-flex items-center justify-center gap-1.5 shrink-0 transition"
                   >
                     <Square className="w-3.5 h-3.5" />
                     <span>Stop &amp; Create Report</span>
@@ -520,9 +520,9 @@ export default function VisionStudioView({
               </div>
 
               {(isVideoStreaming || videoProgress > 0) && (
-                <div className="h-1.5 rounded-full bg-slate-200 dark:bg-obsidian-850 overflow-hidden">
+                <div className="h-1.5 rounded-full bg-fern-100 dark:bg-fern-950 overflow-hidden">
                   <div
-                    className="h-full bg-cyan-400 transition-all duration-200"
+                    className="h-full bg-fern-400 transition-all duration-200"
                     style={{ width: `${videoProgress}%` }}
                   />
                 </div>
@@ -531,11 +531,11 @@ export default function VisionStudioView({
           )}
 
           {mode === "photo" && (
-            <div className="space-y-2.5 pt-3 border-t border-slate-200/80 dark:border-white/[0.07]">
+            <div className="space-y-2.5 pt-3 border-t border-fern-400/25 dark:border-fern-400/15">
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-                <label className="flex-1 cursor-pointer px-3.5 py-2.5 rounded-xl border border-dashed border-slate-300 dark:border-white/15 hover:border-cyan-400/50 surface-subtle flex items-center gap-2.5 transition">
-                  <Upload className="w-4 h-4 text-cyan-400 shrink-0" />
-                  <span className="text-xs truncate text-slate-600 dark:text-slate-300">
+                <label className="flex-1 cursor-pointer px-3.5 py-2.5 rounded-xl border border-dashed border-fern-400/45 dark:border-fern-400/25 hover:border-fern-400/60 surface-subtle flex items-center gap-2.5 transition">
+                  <Upload className="w-4 h-4 text-fern-600 dark:text-fern-400 shrink-0" />
+                  <span className="text-xs truncate text-fern-800 dark:text-fern-100">
                     {photoFile
                       ? `${photoFile.name} (${(photoFile.size / 1024).toFixed(0)} KB)`
                       : "Select or drop tomato photo (.jpg, .png, .webp)"}
@@ -571,8 +571,8 @@ export default function VisionStudioView({
                       onClick={() => setPhotoViewMode(v.id)}
                       className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition ${
                         photoViewMode === v.id
-                          ? "bg-cyan-400 text-slate-950 font-semibold"
-                          : "surface-subtle text-slate-500"
+                          ? "bg-fern-100 text-fern-950 font-semibold"
+                          : "surface-subtle text-fern-600 dark:text-fern-400"
                       }`}
                     >
                       {v.label}
@@ -584,16 +584,16 @@ export default function VisionStudioView({
           )}
 
           {/* Cinema Viewport */}
-          <div className="relative rounded-xl overflow-hidden bg-obsidian-950 border border-white/[0.08] min-h-[390px] sm:min-h-[450px] flex items-center justify-center">
+          <div className="relative rounded-xl overflow-hidden bg-fern-950 border border-fern-400/20 min-h-[390px] sm:min-h-[450px] flex items-center justify-center">
             <div className="absolute top-3 left-3 right-3 z-10 flex items-center justify-between pointer-events-none">
-              <div className="px-2.5 py-1 rounded-full bg-black/70 backdrop-blur-md border border-white/10 text-[11px] font-medium text-slate-200 flex items-center gap-1.5">
+              <div className="px-2.5 py-1 rounded-full bg-fern-950/80 backdrop-blur-md border border-fern-400/20 text-[11px] font-medium text-fern-100 flex items-center gap-1.5">
                 <span
                   className={`w-2 h-2 rounded-full ${
                     isTrackingLive || isVideoStreaming
-                      ? "bg-rose-500 animate-pulse"
+                      ? "bg-[#C2646E] animate-pulse"
                       : cameraPreviewOn
-                      ? "bg-cyan-400"
-                      : "bg-slate-500"
+                      ? "bg-fern-400"
+                      : "bg-fern-600"
                   }`}
                 />
                 <span>
@@ -607,7 +607,7 @@ export default function VisionStudioView({
                 </span>
               </div>
 
-              <div className="px-2.5 py-1 rounded-full bg-black/70 backdrop-blur-md border border-white/10 text-[11px] font-mono text-cyan-300">
+              <div className="px-2.5 py-1 rounded-full bg-fern-950/80 backdrop-blur-md border border-fern-400/20 text-[11px] font-mono text-fern-400">
                 {fpsText}
               </div>
             </div>
@@ -650,9 +650,9 @@ export default function VisionStudioView({
             ) : (
               !cameraPreviewOn && (
                 <div className="text-center px-6 py-12 max-w-xs space-y-2">
-                  <Camera className="w-7 h-7 text-slate-600 mx-auto stroke-[1.6]" />
-                  <div className="text-xs font-medium text-slate-300">Camera &amp; Media Stage</div>
-                  <div className="text-[11px] text-slate-500">
+                  <Camera className="w-7 h-7 text-fern-600 mx-auto stroke-[1.6]" />
+                  <div className="text-xs font-medium text-fern-100">Camera &amp; Media Stage</div>
+                  <div className="text-[11px] text-fern-400/80">
                     {mode === "live"
                       ? "Preview your camera or press Start Scan above"
                       : mode === "video"
@@ -670,7 +670,7 @@ export default function VisionStudioView({
           <div className="surface-card p-4">
             <div className="flex items-center justify-between mb-3">
               <span className="text-xs font-semibold">Detected Tomatoes</span>
-              <span className="text-[11px] text-slate-400 num-mono">
+              <span className="text-[11px] text-fern-600 dark:text-fern-400 num-mono">
                 Latest {recentCrops.length}
               </span>
             </div>
@@ -688,9 +688,11 @@ export default function VisionStudioView({
                       className="w-14 h-14 mx-auto rounded-lg object-cover mb-1"
                     />
                   )}
-                  <div className="text-[10px] font-mono text-slate-400">#{crop.track_id}</div>
+                  <div className="text-[10px] font-mono text-fern-600 dark:text-fern-400">
+                    #{crop.track_id}
+                  </div>
                   <div className="flex items-center justify-center gap-1 text-[10px] font-medium capitalize truncate">
-                    <span className={`w-1.5 h-1.5 rounded-full ${DOTS[crop.class_name] || "bg-slate-400"}`} />
+                    <span className={`w-1.5 h-1.5 rounded-full ${DOTS[crop.class_name] || "bg-fern-400"}`} />
                     <span>{crop.class_name}</span>
                   </div>
                 </div>
@@ -703,16 +705,16 @@ export default function VisionStudioView({
       {/* Right 4 Columns: Live Count & Ripeness Panel */}
       <div className="xl:col-span-4 space-y-4">
         <div className="surface-card p-5 space-y-5 relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-[3px] bg-cyan-400" />
-          <div className="flex items-center justify-between pb-4 border-b border-slate-200/80 dark:border-white/[0.07]">
+          <div className="absolute top-0 left-0 right-0 h-[3px] bg-fern-400" />
+          <div className="flex items-center justify-between pb-4 border-b border-fern-400/25 dark:border-fern-400/15">
             <div>
-              <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              <div className="text-xs font-medium text-fern-600 dark:text-fern-400">
                 Unique Tomatoes
               </div>
-              <div className="text-4xl font-bold tracking-tight num-mono text-cyan-600 dark:text-cyan-300 mt-1">
+              <div className="text-4xl font-bold tracking-tight num-mono text-fern-900 dark:text-fern-100 mt-1">
                 {totalCount}
               </div>
-              <div className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">
+              <div className="text-[11px] text-fern-600/80 dark:text-fern-400/75 mt-1">
                 Unique count
               </div>
             </div>
@@ -737,7 +739,7 @@ export default function VisionStudioView({
                   </PieChart>
                 </ResponsiveContainer>
               ) : (
-                <div className="w-full h-full rounded-full border-2 border-slate-200 dark:border-white/10 flex items-center justify-center text-[10px] text-slate-400 num-mono">
+                <div className="w-full h-full rounded-full border-2 border-fern-400/30 dark:border-fern-400/20 flex items-center justify-center text-[10px] text-fern-600 dark:text-fern-400 num-mono">
                   0
                 </div>
               )}
@@ -746,10 +748,10 @@ export default function VisionStudioView({
 
           <div className="space-y-3.5 num-mono">
             {[
-              { key: "unripe", label: "Unripe", line: "bg-emerald-400" },
-              { key: "ripe", label: "Ripe", line: "bg-cyan-400" },
-              { key: "overripe", label: "Overripe", line: "bg-amber-400" },
-              { key: "spoiled", label: "Spoiled", line: "bg-rose-500" },
+              { key: "unripe", label: "Unripe", line: "bg-fern-600" },
+              { key: "ripe", label: "Ripe", line: "bg-fern-400" },
+              { key: "overripe", label: "Overripe", line: "bg-[#C89B54]" },
+              { key: "spoiled", label: "Spoiled", line: "bg-[#C2646E]" },
             ].map((cat) => {
               const val = counts[cat.key] || 0;
               const pct = totalCount > 0 ? ((val / totalCount) * 100).toFixed(1) : "0.0";
@@ -762,10 +764,10 @@ export default function VisionStudioView({
                     </span>
                     <span>
                       <strong className="font-semibold">{val}</strong>{" "}
-                      <span className="text-slate-400">({pct}%)</span>
+                      <span className="text-fern-600 dark:text-fern-400">({pct}%)</span>
                     </span>
                   </div>
-                  <div className="h-1 rounded-full bg-slate-200 dark:bg-white/[0.07] overflow-hidden">
+                  <div className="h-1 rounded-full bg-fern-100 dark:bg-fern-950 overflow-hidden">
                     <div
                       className={`h-full ${cat.line} transition-all duration-200`}
                       style={{ width: `${totalCount > 0 ? (val / totalCount) * 100 : 0}%` }}
@@ -777,12 +779,12 @@ export default function VisionStudioView({
           </div>
 
           {latestReport && (
-            <div className="pt-3 border-t border-slate-200/80 dark:border-white/[0.07] flex items-center gap-2">
+            <div className="pt-3 border-t border-fern-400/25 dark:border-fern-400/15 flex items-center gap-2">
               <button
                 onClick={() => onReportGenerated(latestReport)}
                 className="flex-1 py-2 btn-secondary-clean text-xs inline-flex items-center justify-center gap-1.5"
               >
-                <Eye className="w-3.5 h-3.5 text-cyan-400" />
+                <Eye className="w-3.5 h-3.5 text-fern-600 dark:text-fern-400" />
                 <span>View Summary</span>
               </button>
               <a
@@ -796,11 +798,11 @@ export default function VisionStudioView({
           )}
         </div>
 
-        {/* Live Count Trend Sparkline (only rendered once active or populated) */}
+        {/* Live Count Trend Sparkline */}
         <div className="surface-card p-5">
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-semibold">Live Count Trend</span>
-            <span className="text-[11px] text-slate-400 num-mono">Per frame</span>
+            <span className="text-[11px] text-fern-600 dark:text-fern-400 num-mono">Per frame</span>
           </div>
 
           <div className="h-36">
@@ -808,34 +810,41 @@ export default function VisionStudioView({
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={timeline}>
                   <defs>
-                    <linearGradient id="cyanCurve" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#22d3ee" stopOpacity={0.32} />
-                      <stop offset="95%" stopColor="#22d3ee" stopOpacity={0.0} />
+                    <linearGradient id="fernCurve" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#8FB8AE" stopOpacity={0.36} />
+                      <stop offset="95%" stopColor="#8FB8AE" stopOpacity={0.0} />
                     </linearGradient>
                   </defs>
                   <XAxis dataKey="t" hide />
-                  <YAxis stroke="#94a3b8" fontSize={10} allowDecimals={false} tickLine={false} axisLine={false} width={24} />
+                  <YAxis
+                    stroke="#8FB8AE"
+                    fontSize={10}
+                    allowDecimals={false}
+                    tickLine={false}
+                    axisLine={false}
+                    width={24}
+                  />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: "#0f1420",
-                      borderColor: "rgba(255,255,255,0.1)",
+                      backgroundColor: "#0A1412",
+                      borderColor: "rgba(143,184,174,0.25)",
                       borderRadius: "10px",
                       fontSize: "11px",
-                      color: "#f8fafc",
+                      color: "#DCEBE6",
                     }}
                   />
                   <Area
                     type="monotone"
                     dataKey="Total"
-                    stroke="#22d3ee"
+                    stroke="#8FB8AE"
                     strokeWidth={2}
-                    fill="url(#cyanCurve)"
+                    fill="url(#fernCurve)"
                     isAnimationActive={false}
                   />
                 </AreaChart>
               </ResponsiveContainer>
             ) : (
-              <div className="h-full flex items-center justify-center text-xs text-slate-400 dark:text-slate-500">
+              <div className="h-full flex items-center justify-center text-xs text-fern-600 dark:text-fern-400/80">
                 Start a scan to view live count progress
               </div>
             )}

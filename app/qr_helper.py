@@ -233,6 +233,6 @@ def generate_qr_svg(text: str, quiet_zone: int = 3) -> str:
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {total} {total}" '
         f'shape-rendering="crispEdges">'
-        f'<rect width="{total}" height="{total}" rx="2" fill="#ffffff"/>'
-        f'<g fill="#090d16">{body}</g></svg>'
+        f'<rect width="{total}" height="{total}" rx="2" fill="#DCEBE6"/>'
+        f'<g fill="#0A1412">{body}</g></svg>'
     )

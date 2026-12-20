@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { ArrowRight, Lock, Mail, Scan, User, X } from "lucide-react";
 
-// Clean Obsidian + Cyan optional Sign-In / Registration modal
+// Midnight Fern frosted glass Sign-In / Registration modal
 export default function AuthModal({ open, initialTab = "login", onClose, onSuccess }) {
   const [tab, setTab] = useState(initialTab);
   const [fullName, setFullName] = useState("");
@@ -53,19 +53,19 @@ export default function AuthModal({ open, initialTab = "login", onClose, onSucce
       >
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 p-1.5 rounded-lg surface-subtle text-slate-400 hover:text-slate-900 dark:hover:text-white"
+          className="absolute top-4 right-4 p-1.5 rounded-lg surface-subtle text-fern-600 dark:text-fern-400 hover:text-fern-950 dark:hover:text-white"
         >
           <X className="w-4 h-4" />
         </button>
 
         <div className="text-center mb-6">
-          <div className="w-10 h-10 rounded-2xl bg-cyan-400/15 border border-cyan-400/35 text-cyan-400 flex items-center justify-center mx-auto mb-3.5">
+          <div className="w-10 h-10 rounded-2xl bg-fern-800/80 border border-fern-400/35 text-fern-100 flex items-center justify-center mx-auto mb-3.5">
             <Scan className="w-5 h-5" />
           </div>
-          <h2 className="text-lg font-bold tracking-tight">
+          <h2 className="text-lg font-semibold tracking-tight">
             {tab === "login" ? "Sign In" : "Create Account"}
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs text-fern-600 dark:text-fern-400 mt-1">
             Keep your inspection reports saved across visits
           </p>
         </div>
@@ -79,8 +79,8 @@ export default function AuthModal({ open, initialTab = "login", onClose, onSucce
             }}
             className={`py-1.5 rounded-lg text-xs font-semibold transition-all ${
               tab === "login"
-                ? "bg-cyan-400/15 text-cyan-600 dark:text-cyan-300 border border-cyan-400/30"
-                : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-300"
+                ? "bg-fern-800 text-fern-100 border border-fern-400/35"
+                : "text-fern-600 dark:text-fern-400 hover:text-fern-950 dark:hover:text-fern-100"
             }`}
           >
             Sign In
@@ -93,8 +93,8 @@ export default function AuthModal({ open, initialTab = "login", onClose, onSucce
             }}
             className={`py-1.5 rounded-lg text-xs font-semibold transition-all ${
               tab === "register"
-                ? "bg-cyan-400/15 text-cyan-600 dark:text-cyan-300 border border-cyan-400/30"
-                : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-300"
+                ? "bg-fern-800 text-fern-100 border border-fern-400/35"
+                : "text-fern-600 dark:text-fern-400 hover:text-fern-950 dark:hover:text-fern-100"
             }`}
           >
             Register
@@ -102,7 +102,7 @@ export default function AuthModal({ open, initialTab = "login", onClose, onSucce
         </div>
 
         {error && (
-          <div className="mb-4 px-3.5 py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-500 dark:text-rose-300 text-xs">
+          <div className="mb-4 px-3.5 py-2.5 rounded-xl bg-[#C2646E]/15 border border-[#C2646E]/35 text-[#E5989F] text-xs">
             {error}
           </div>
         )}
@@ -110,46 +110,46 @@ export default function AuthModal({ open, initialTab = "login", onClose, onSucce
         <form onSubmit={handleSubmit} className="space-y-3.5">
           {tab === "register" && (
             <div>
-              <label className="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">
+              <label className="block text-[11px] font-medium text-fern-800 dark:text-fern-400 mb-1">
                 Full Name
               </label>
               <div className="relative">
-                <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-2.5" />
+                <User className="w-4 h-4 text-fern-600 dark:text-fern-400 absolute left-3.5 top-2.5" />
                 <input
                   type="text"
                   required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Waruna Chandima"
-                  className="w-full pl-10 pr-3.5 py-2 rounded-xl text-sm surface-subtle focus:outline-none focus:border-cyan-400"
+                  className="w-full pl-10 pr-3.5 py-2 rounded-xl text-sm surface-subtle focus:outline-none focus:border-fern-400"
                 />
               </div>
             </div>
           )}
 
           <div>
-            <label className="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">
+            <label className="block text-[11px] font-medium text-fern-800 dark:text-fern-400 mb-1">
               Email
             </label>
             <div className="relative">
-              <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-2.5" />
+              <Mail className="w-4 h-4 text-fern-600 dark:text-fern-400 absolute left-3.5 top-2.5" />
               <input
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@sltc.ac.lk"
-                className="w-full pl-10 pr-3.5 py-2 rounded-xl text-sm surface-subtle focus:outline-none focus:border-cyan-400"
+                className="w-full pl-10 pr-3.5 py-2 rounded-xl text-sm surface-subtle focus:outline-none focus:border-fern-400"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">
+            <label className="block text-[11px] font-medium text-fern-800 dark:text-fern-400 mb-1">
               Password
             </label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-2.5" />
+              <Lock className="w-4 h-4 text-fern-600 dark:text-fern-400 absolute left-3.5 top-2.5" />
               <input
                 type="password"
                 required
@@ -157,7 +157,7 @@ export default function AuthModal({ open, initialTab = "login", onClose, onSucce
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="At least 6 characters"
-                className="w-full pl-10 pr-3.5 py-2 rounded-xl text-sm surface-subtle focus:outline-none focus:border-cyan-400"
+                className="w-full pl-10 pr-3.5 py-2 rounded-xl text-sm surface-subtle focus:outline-none focus:border-fern-400"
               />
             </div>
           </div>

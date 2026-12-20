@@ -2,31 +2,40 @@
 @tailwind components;
 @tailwind utilities;
 
-/* High-contrast Obsidian surfaces with subtle Cyan (#22d3ee) hover focus */
+/* Midnight Fern (#0A1412 -> #DCEBE6) frosted botanical glass design system */
 @layer components {
   .surface-card {
-    @apply bg-white dark:bg-obsidian-900 border border-slate-200/90 dark:border-white/[0.085] rounded-2xl shadow-sm dark:shadow-[0_8px_28px_rgba(0,0,0,0.38),inset_0_1px_0_rgba(255,255,255,0.05)] transition-all duration-200;
+    @apply bg-white/90 dark:bg-fern-900/65 backdrop-blur-xl border border-fern-400/35 dark:border-fern-400/20 rounded-2xl shadow-sm dark:shadow-[0_12px_34px_rgba(4,10,9,0.52),inset_0_1px_0_rgba(220,235,230,0.14)] transition-all duration-200;
   }
 
   .surface-card-hover {
-    @apply surface-card hover:border-cyan-500/45 dark:hover:border-cyan-400/40 dark:hover:shadow-[0_10px_32px_rgba(34,211,238,0.07)];
+    @apply surface-card hover:border-fern-600/60 dark:hover:border-fern-400/45 dark:hover:bg-fern-900/80 dark:hover:shadow-[0_14px_36px_rgba(4,10,9,0.62),inset_0_1px_0_rgba(220,235,230,0.22)];
   }
 
   .surface-subtle {
-    @apply bg-slate-100 dark:bg-obsidian-850 border border-slate-200/80 dark:border-white/[0.07] rounded-xl;
+    @apply bg-fern-100/75 dark:bg-fern-800/40 border border-fern-400/30 dark:border-fern-400/15 rounded-xl;
   }
 
   .btn-primary-clean {
-    @apply bg-cyan-500 text-slate-950 hover:bg-cyan-400 dark:bg-cyan-400 dark:text-slate-950 dark:hover:bg-cyan-300 font-semibold rounded-xl shadow-md shadow-cyan-500/15 transition-all duration-150 active:scale-[0.99] disabled:opacity-45;
+    @apply bg-fern-900 text-fern-100 hover:bg-fern-800 dark:bg-fern-100 dark:text-fern-950 dark:hover:bg-white font-semibold rounded-xl shadow-md shadow-black/15 dark:shadow-fern-400/10 transition-all duration-150 active:scale-[0.99] disabled:opacity-45;
   }
 
   .btn-secondary-clean {
-    @apply bg-slate-100 text-slate-700 hover:bg-slate-200/80 dark:bg-obsidian-850 dark:text-slate-200 dark:hover:bg-obsidian-800 border border-slate-200/90 dark:border-white/[0.085] hover:border-cyan-500/35 dark:hover:border-cyan-400/35 font-medium rounded-xl transition-all duration-150;
+    @apply bg-fern-100/80 text-fern-900 hover:bg-fern-100 dark:bg-fern-800/50 dark:text-fern-100 dark:hover:bg-fern-800/80 border border-fern-400/35 dark:border-fern-400/20 hover:border-fern-600/50 dark:hover:border-fern-400/45 font-medium rounded-xl transition-all duration-150;
   }
 
   .num-mono {
     font-variant-numeric: tabular-nums;
   }
+}
+
+/* Subtle atmospheric Midnight Fern ambient light in dark mode */
+html.dark body {
+  background-color: #0A1412;
+  background-image:
+    radial-gradient(circle at 14% 8%, rgba(77, 123, 115, 0.16) 0%, transparent 44%),
+    radial-gradient(circle at 86% 88%, rgba(39, 82, 75, 0.18) 0%, transparent 48%);
+  background-attachment: fixed;
 }
 
 ::-webkit-scrollbar {
@@ -39,6 +48,6 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.25);
+  background: rgba(143, 184, 174, 0.28);
   border-radius: 999px;
 }
