@@ -16,8 +16,8 @@ import {
 const TONES = {
   unripe: "#4D7B73",
   ripe: "#8FB8AE",
-  overripe: "#C89B54",
-  spoiled: "#C2646E",
+  overripe: "#D99B26",
+  spoiled: "#E05A47",
 };
 
 // Simplified Midnight Fern Overview Dashboard with colour-coded KPIs and zero empty-chart clutter
@@ -64,7 +64,7 @@ export default function DashboardView({
       <div className="surface-card p-6 sm:p-7 relative overflow-hidden flex flex-col sm:flex-row sm:items-center justify-between gap-5">
         <div
           className="pointer-events-none absolute -right-20 -top-24 w-72 h-72 rounded-full opacity-35 blur-3xl"
-          style={{ background: "radial-gradient(circle, #4D7B73 0%, transparent 70%)" }}
+          style={{ background: "radial-gradient(circle, #27524B 0%, transparent 70%)" }}
         />
         <div className="relative z-10 max-w-xl">
           <h2 className="text-xl sm:text-2xl font-bold tracking-tight">
@@ -91,16 +91,16 @@ export default function DashboardView({
             label: "Completed Scans",
             value: safeStats.total_sessions,
             sub: "Inspection sessions",
-            bar: "bg-fern-600",
-            dot: "bg-fern-600",
+            bar: "bg-fern-800",
+            dot: "bg-fern-800",
             text: "text-fern-950 dark:text-fern-100",
           },
           {
             label: "Unique Tomatoes",
             value: safeStats.total_tomatoes,
             sub: "Unique count",
-            bar: "bg-fern-100",
-            dot: "bg-fern-100",
+            bar: "bg-fern-600",
+            dot: "bg-fern-600",
             text: "text-fern-900 dark:text-fern-100",
           },
           {
@@ -115,9 +115,9 @@ export default function DashboardView({
             label: "Defect Rejects",
             value: `${safeStats.spoiled_pct}%`,
             sub: `${safeStats.total_spoiled} spoiled fruit`,
-            bar: "bg-[#C2646E]",
-            dot: "bg-[#C2646E]",
-            text: "text-[#A94A54] dark:text-[#D8828B]",
+            bar: "bg-tomato",
+            dot: "bg-tomato",
+            text: "text-[#C94A38] dark:text-tomato",
           },
         ].map((kpi) => (
           <div key={kpi.label} className="surface-card-hover p-5 relative overflow-hidden">
@@ -129,7 +129,7 @@ export default function DashboardView({
             <div className={`text-3xl font-bold tracking-tight num-mono mt-2.5 ${kpi.text}`}>
               {kpi.value}
             </div>
-            <div className="text-[11px] text-fern-600/80 dark:text-fern-400/75 mt-1">
+            <div className="text-[11px] text-fern-600 dark:text-fern-400 mt-1">
               {kpi.sub}
             </div>
           </div>
@@ -138,15 +138,15 @@ export default function DashboardView({
 
       {/* Conditional Content: Clean Empty State when 0 scans, Rich Charts & Table once data exists */}
       {!hasData ? (
-        <div className="surface-card p-10 text-center space-y-4">
-          <div className="w-11 h-11 rounded-2xl bg-fern-800/50 border border-fern-400/30 text-fern-600 dark:text-fern-400 flex items-center justify-center mx-auto">
+        <div className="surface-empty p-10 text-center space-y-4">
+          <div className="w-11 h-11 rounded-2xl bg-fern-800/40 border border-fern-400/20 text-fern-400 flex items-center justify-center mx-auto">
             <Sparkles className="w-5 h-5" />
           </div>
           <div className="max-w-md mx-auto">
             <h3 className="text-base font-semibold tracking-tight">
               Run your first scan to unlock trends
             </h3>
-            <p className="text-xs text-fern-600 dark:text-fern-400 mt-1 leading-relaxed">
+            <p className="text-xs text-fern-800 dark:text-fern-400 mt-1.5 leading-relaxed">
               Batch ripeness charts, quality ratios, and downloadable PDF summaries will appear here automatically after your first inspection.
             </p>
           </div>
@@ -262,8 +262,8 @@ export default function DashboardView({
                 {[
                   { name: "Unripe", val: safeStats.total_unripe, dot: "bg-fern-600" },
                   { name: "Ripe", val: safeStats.total_ripe, dot: "bg-fern-400" },
-                  { name: "Overripe", val: safeStats.total_overripe, dot: "bg-[#C89B54]" },
-                  { name: "Spoiled", val: safeStats.total_spoiled, dot: "bg-[#C2646E]" },
+                  { name: "Overripe", val: safeStats.total_overripe, dot: "bg-harvest" },
+                  { name: "Spoiled", val: safeStats.total_spoiled, dot: "bg-tomato" },
                 ].map((item) => (
                   <div key={item.name} className="flex items-center justify-between">
                     <span className="flex items-center gap-1.5 text-fern-600 dark:text-fern-400">

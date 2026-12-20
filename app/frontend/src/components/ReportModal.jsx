@@ -5,8 +5,8 @@ import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 const TONES = {
   unripe: "#4D7B73",
   ripe: "#8FB8AE",
-  overripe: "#C89B54",
-  spoiled: "#C2646E",
+  overripe: "#D99B26",
+  spoiled: "#E05A47",
 };
 
 const ACTIONS = {
@@ -65,8 +65,8 @@ export default function ReportModal({ report, onClose, onOpenAuthModal }) {
           {[
             { label: "Unique Count", val: report.total_count, sub: "100%", dot: "bg-fern-100" },
             { label: "Marketable", val: counts.ripe, sub: `${pcts.ripe}%`, dot: "bg-fern-400" },
-            { label: "Urgent Sale", val: counts.overripe, sub: `${pcts.overripe}%`, dot: "bg-[#C89B54]" },
-            { label: "Spoiled", val: counts.spoiled, sub: `${pcts.spoiled}%`, dot: "bg-[#C2646E]" },
+            { label: "Urgent Sale", val: counts.overripe, sub: `${pcts.overripe}%`, dot: "bg-harvest" },
+            { label: "Spoiled", val: counts.spoiled, sub: `${pcts.spoiled}%`, dot: "bg-tomato" },
           ].map((k) => (
             <div key={k.label} className="p-3.5 surface-subtle">
               <div className="flex items-center gap-1.5 text-[11px] text-fern-800 dark:text-fern-400">

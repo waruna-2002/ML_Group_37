@@ -58,7 +58,7 @@ export default function ConnectPhoneModal({ open, onClose, systemInfo }) {
           <li>1. Connect phone and laptop to the same Wi-Fi or Hotspot.</li>
           <li>2. Scan the QR code above with your phone camera.</li>
           {!isHttps && (
-            <li className="text-[#C89B54]">
+            <li className="text-harvest">
               Tip: Start server with <code className="font-mono">--https</code> to unlock mobile camera permission.
             </li>
           )}

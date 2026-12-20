@@ -8,12 +8,15 @@ export default {
         fern: {
           950: "#0A1412",
           900: "#17322E",
+          850: "#132623",
           800: "#27524B",
           600: "#4D7B73",
           400: "#8FB8AE",
           100: "#DCEBE6",
           50: "#EFF6F3",
         },
+        tomato: "#E05A47",
+        harvest: "#D99B26",
       },
       keyframes: {
         fadeUp: {

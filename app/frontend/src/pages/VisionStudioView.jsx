@@ -26,15 +26,15 @@ import {
 const TONES = {
   unripe: "#4D7B73",
   ripe: "#8FB8AE",
-  overripe: "#C89B54",
-  spoiled: "#C2646E",
+  overripe: "#D99B26",
+  spoiled: "#E05A47",
 };
 
 const DOTS = {
   unripe: "bg-fern-600",
   ripe: "bg-fern-400",
-  overripe: "bg-[#C89B54]",
-  spoiled: "bg-[#C2646E]",
+  overripe: "bg-harvest",
+  spoiled: "bg-tomato",
 };
 
 // Midnight Fern frosted-glass Vision Studio with human-friendly labels
@@ -470,7 +470,7 @@ export default function VisionStudioView({
                   <button
                     type="button"
                     onClick={stopLiveAndGenerateReport}
-                    className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#B34D57] hover:bg-[#C2646E] text-white inline-flex items-center gap-1.5 transition"
+                    className="px-4 py-2 rounded-xl text-xs font-semibold bg-tomato hover:bg-[#C94A38] text-white inline-flex items-center gap-1.5 transition"
                   >
                     <Square className="w-3.5 h-3.5" />
                     <span>Stop &amp; Create Report</span>
@@ -511,7 +511,7 @@ export default function VisionStudioView({
                   <button
                     type="button"
                     onClick={stopVideoStreamEarly}
-                    className="px-4 py-2.5 rounded-xl text-xs font-semibold bg-[#B34D57] hover:bg-[#C2646E] text-white inline-flex items-center justify-center gap-1.5 shrink-0 transition"
+                    className="px-4 py-2.5 rounded-xl text-xs font-semibold bg-tomato hover:bg-[#C94A38] text-white inline-flex items-center justify-center gap-1.5 shrink-0 transition"
                   >
                     <Square className="w-3.5 h-3.5" />
                     <span>Stop &amp; Create Report</span>
@@ -590,7 +590,7 @@ export default function VisionStudioView({
                 <span
                   className={`w-2 h-2 rounded-full ${
                     isTrackingLive || isVideoStreaming
-                      ? "bg-[#C2646E] animate-pulse"
+                      ? "bg-tomato animate-pulse"
                       : cameraPreviewOn
                       ? "bg-fern-400"
                       : "bg-fern-600"
@@ -652,7 +652,7 @@ export default function VisionStudioView({
                 <div className="text-center px-6 py-12 max-w-xs space-y-2">
                   <Camera className="w-7 h-7 text-fern-600 mx-auto stroke-[1.6]" />
                   <div className="text-xs font-medium text-fern-100">Camera &amp; Media Stage</div>
-                  <div className="text-[11px] text-fern-400/80">
+                  <div className="text-[11px] text-fern-400">
                     {mode === "live"
                       ? "Preview your camera or press Start Scan above"
                       : mode === "video"
@@ -714,7 +714,7 @@ export default function VisionStudioView({
               <div className="text-4xl font-bold tracking-tight num-mono text-fern-900 dark:text-fern-100 mt-1">
                 {totalCount}
               </div>
-              <div className="text-[11px] text-fern-600/80 dark:text-fern-400/75 mt-1">
+              <div className="text-[11px] text-fern-600 dark:text-fern-400 mt-1">
                 Unique count
               </div>
             </div>
@@ -750,8 +750,8 @@ export default function VisionStudioView({
             {[
               { key: "unripe", label: "Unripe", line: "bg-fern-600" },
               { key: "ripe", label: "Ripe", line: "bg-fern-400" },
-              { key: "overripe", label: "Overripe", line: "bg-[#C89B54]" },
-              { key: "spoiled", label: "Spoiled", line: "bg-[#C2646E]" },
+              { key: "overripe", label: "Overripe", line: "bg-harvest" },
+              { key: "spoiled", label: "Spoiled", line: "bg-tomato" },
             ].map((cat) => {
               const val = counts[cat.key] || 0;
               const pct = totalCount > 0 ? ((val / totalCount) * 100).toFixed(1) : "0.0";
@@ -844,7 +844,7 @@ export default function VisionStudioView({
                 </AreaChart>
               </ResponsiveContainer>
             ) : (
-              <div className="h-full flex items-center justify-center text-xs text-fern-600 dark:text-fern-400/80">
+              <div className="h-full flex items-center justify-center text-xs text-fern-600 dark:text-fern-400">
                 Start a scan to view live count progress
               </div>
             )}

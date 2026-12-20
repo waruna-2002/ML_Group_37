@@ -102,7 +102,7 @@ export default function AuthModal({ open, initialTab = "login", onClose, onSucce
         </div>
 
         {error && (
-          <div className="mb-4 px-3.5 py-2.5 rounded-xl bg-[#C2646E]/15 border border-[#C2646E]/35 text-[#E5989F] text-xs">
+          <div className="mb-4 px-3.5 py-2.5 rounded-xl bg-tomato/15 border border-tomato/35 text-[#F0A396] text-xs">
             {error}
           </div>
         )}

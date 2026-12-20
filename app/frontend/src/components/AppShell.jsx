@@ -21,7 +21,7 @@ import {
 import { useTheme } from "../context/ThemeContext";
 import ConnectPhoneModal from "./ConnectPhoneModal";
 
-// Midnight Fern (#0A1412 -> #DCEBE6) frosted glass sidebar and compact top header
+// Midnight Fern sidebar and top header that sit on the page base colour
 export default function AppShell({
   user,
   activeView,
@@ -77,7 +77,7 @@ export default function AppShell({
 
       {/* Left Collapsible Frosted Fern Sidebar */}
       <aside
-        className={`fixed lg:static inset-y-0 left-0 z-50 flex flex-col bg-white/90 dark:bg-fern-900/55 backdrop-blur-2xl border-r border-fern-400/30 dark:border-fern-400/18 transition-all duration-200 ${
+        className={`fixed lg:static inset-y-0 left-0 z-50 flex flex-col bg-white dark:bg-fern-950 border-r border-fern-400/30 dark:border-fern-400/[0.12] transition-all duration-200 ${
           collapsed ? "w-[70px]" : "w-[238px]"
         } ${mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}
       >
@@ -130,8 +130,8 @@ export default function AppShell({
                 title={collapsed ? item.label : undefined}
                 className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-medium transition-all ${
                   active
-                    ? "bg-fern-800/85 text-fern-100 dark:bg-fern-800/70 dark:text-fern-100 border border-fern-400/35 shadow-xs"
-                    : "text-fern-800/80 dark:text-fern-400 border border-transparent hover:text-fern-950 dark:hover:text-fern-100 hover:bg-fern-100/70 dark:hover:bg-fern-800/30"
+                    ? "bg-fern-800 text-fern-100 border border-transparent"
+                    : "text-fern-800 dark:text-fern-400 border border-transparent hover:text-fern-950 dark:hover:text-fern-100 hover:bg-fern-100/70 dark:hover:bg-fern-850"
                 }`}
               >
                 <Icon
@@ -192,7 +192,7 @@ export default function AppShell({
 
       {/* Main Content Workspace */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-15 px-4 lg:px-8 flex items-center justify-between border-b border-fern-400/25 dark:border-fern-400/15 bg-white/80 dark:bg-fern-950/75 backdrop-blur-xl sticky top-0 z-30">
+        <header className="h-15 px-4 lg:px-8 flex items-center justify-between border-b border-fern-400/25 dark:border-fern-400/[0.12] bg-white/90 dark:bg-fern-950/90 backdrop-blur-xl sticky top-0 z-30">
           <div className="flex items-center gap-3">
             <button
               onClick={() => setMobileOpen(true)}
@@ -210,7 +210,7 @@ export default function AppShell({
             <div className="flex items-center gap-2 px-3 py-1 rounded-full surface-subtle text-[11px] font-medium text-fern-800 dark:text-fern-100">
               <span
                 className={`w-2 h-2 rounded-full ${
-                  isTrained ? "bg-fern-400" : "bg-[#C89B54]"
+                  isTrained ? "bg-fern-400" : "bg-harvest"
                 }`}
               />
               <span>{isTrained ? "AI Model Active" : "Demo Preview"}</span>
