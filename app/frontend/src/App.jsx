@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import AppShell from "./components/AppShell";
 import AuthModal from "./components/AuthModal";
 import IntroSplash from "./components/IntroSplash";
@@ -7,14 +7,42 @@ import DashboardView from "./pages/DashboardView";
 import HistoryView from "./pages/HistoryView";
 import VisionStudioView from "./pages/VisionStudioView";
 
-// Map URL path directly into the workspace (no mandatory login blocker)
 function resolveWorkspaceView(pathname) {
   if (pathname === "/history") return "history";
   if (pathname === "/studio" || pathname === "/scanner") return "studio-live";
   return "dashboard";
 }
 
-// Root SPA: Intro animation -> Direct Dashboard (Guest one-off mode or Signed-In history mode)
+// Compute live KPI summary for ephemeral guest scans run in the current browser tab
+function computeSessionStats(scans) {
+  const total_sessions = scans.length;
+  let total_unripe = 0;
+  let total_ripe = 0;
+  let total_overripe = 0;
+  let total_spoiled = 0;
+
+  scans.forEach((s) => {
+    total_unripe += s.counts?.unripe || 0;
+    total_ripe += s.counts?.ripe || 0;
+    total_overripe += s.counts?.overripe || 0;
+    total_spoiled += s.counts?.spoiled || 0;
+  });
+
+  const total_tomatoes = total_unripe + total_ripe + total_overripe + total_spoiled;
+  const denom = Math.max(total_tomatoes, 1);
+  return {
+    total_sessions,
+    total_tomatoes,
+    total_unripe,
+    total_ripe,
+    total_overripe,
+    total_spoiled,
+    marketable_pct: total_tomatoes > 0 ? Number(((total_ripe / denom) * 100).toFixed(1)) : 0.0,
+    spoiled_pct: total_tomatoes > 0 ? Number(((total_spoiled / denom) * 100).toFixed(1)) : 0.0,
+  };
+}
+
+// Root SPA: Intro animation -> Clean Overview Dashboard -> Vision Studio
 export default function App() {
   const [view, setView] = useState(() => resolveWorkspaceView(window.location.pathname));
   const [user, setUser] = useState(null);
@@ -22,6 +50,7 @@ export default function App() {
   const [splashDone, setSplashDone] = useState(false);
   const [systemInfo, setSystemInfo] = useState(null);
   const [dashboard, setDashboard] = useState(null);
+  const [guestScans, setGuestScans] = useState([]);
   const [modalReport, setModalReport] = useState(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authModalTab, setAuthModalTab] = useState("login");
@@ -99,6 +128,7 @@ export default function App() {
   const handleLogout = async () => {
     await fetch("/api/auth/logout", { method: "POST" });
     setUser(null);
+    setGuestScans([]);
     await fetchDashboard();
   };
 
@@ -106,8 +136,23 @@ export default function App() {
     setModalReport(report);
     if (user) {
       await fetchDashboard();
+    } else {
+      setGuestScans((prev) => {
+        const exists = prev.some((r) => r.session_id === report.session_id);
+        return exists ? prev : [report, ...prev];
+      });
     }
   };
+
+  const activeHistory = useMemo(
+    () => (user ? dashboard?.history || [] : guestScans),
+    [user, dashboard, guestScans]
+  );
+
+  const activeStats = useMemo(
+    () => (user ? dashboard?.stats : computeSessionStats(guestScans)),
+    [user, dashboard, guestScans]
+  );
 
   if (!splashDone || !bootReady) {
     return <IntroSplash onComplete={() => setSplashDone(true)} />;
@@ -128,11 +173,10 @@ export default function App() {
       >
         {view === "dashboard" && (
           <DashboardView
-            user={user}
-            dashboard={dashboard}
+            stats={activeStats}
+            history={activeHistory}
             onNavigate={navigate}
             onOpenReportModal={(rep) => setModalReport(rep)}
-            onOpenAuthModal={openAuthModal}
           />
         )}
 
@@ -148,9 +192,10 @@ export default function App() {
         {view === "history" && (
           <HistoryView
             user={user}
-            history={dashboard?.history || []}
+            history={activeHistory}
             onOpenReportModal={(rep) => setModalReport(rep)}
             onOpenAuthModal={openAuthModal}
+            onStartScan={() => navigate("studio-live")}
           />
         )}
       </AppShell>

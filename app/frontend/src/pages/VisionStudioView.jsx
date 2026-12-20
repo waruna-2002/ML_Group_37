@@ -25,19 +25,19 @@ import {
 
 const TONES = {
   unripe: "#34d399",
-  ripe: "#f43f5e",
+  ripe: "#22d3ee",
   overripe: "#fbbf24",
-  spoiled: "#a78bfa",
+  spoiled: "#f43f5e",
 };
 
 const DOTS = {
   unripe: "bg-emerald-400",
-  ripe: "bg-rose-500",
+  ripe: "bg-cyan-400",
   overripe: "bg-amber-400",
-  spoiled: "bg-violet-400",
+  spoiled: "bg-rose-500",
 };
 
-// Distraction-free monochrome Vision Studio HUD for Live Camera, Video Stream, and Photo CAM
+// High-contrast Obsidian + Cyan Vision Studio with human-friendly labels
 export default function VisionStudioView({
   mode = "live",
   onModeChange,
@@ -60,7 +60,7 @@ export default function VisionStudioView({
   const [totalCount, setTotalCount] = useState(0);
   const [recentCrops, setRecentCrops] = useState([]);
   const [timeline, setTimeline] = useState([]);
-  const [fpsText, setFpsText] = useState("Idle");
+  const [fpsText, setFpsText] = useState("Ready");
   const [videoProgress, setVideoProgress] = useState(0);
   const [latestReport, setLatestReport] = useState(null);
 
@@ -106,9 +106,7 @@ export default function VisionStudioView({
     setTimeline((prev) => [...prev, { t: `${step}`, Total: newTotal }].slice(-30));
   };
 
-  // -------------------------------------------------------------------------
-  // Mode 1: Live Camera Preview & ByteTrack AI Tracking
-  // -------------------------------------------------------------------------
+  // Mode 1: Live Camera Preview & Real-Time Counting
   const stopHardwareCamera = () => {
     trackingActiveRef.current = false;
     setIsTrackingLive(false);
@@ -123,7 +121,7 @@ export default function VisionStudioView({
   const openCameraPreview = async (requestedFacing = facingMode) => {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       alert(
-        "Camera access requires localhost or HTTPS. Run server with --https when connecting from a mobile phone."
+        "Camera access requires localhost or HTTPS. Start server with --https when connecting from a phone."
       );
       return false;
     }
@@ -144,7 +142,7 @@ export default function VisionStudioView({
       }
       setCameraPreviewOn(true);
       setAnnotatedB64("");
-      setFpsText("Lens Ready");
+      setFpsText("Camera Ready");
       return true;
     } catch (err) {
       alert("Camera permission error: " + err.message);
@@ -172,7 +170,7 @@ export default function VisionStudioView({
 
     const resp = await fetch("/api/live/start", { method: "POST", body: fd });
     if (!resp.ok) {
-      alert("Failed to initialize live tracking session.");
+      alert("Failed to start live camera scan.");
       return;
     }
     const data = await resp.json();
@@ -220,7 +218,7 @@ export default function VisionStudioView({
             setTotalCount(payload.total_count);
             if (payload.recent_crops) setRecentCrops(payload.recent_crops);
             pushTimelinePoint(payload.total_count);
-            setFpsText(`${fps} FPS / F${payload.frames_processed}`);
+            setFpsText(`${fps} FPS`);
           }
         } catch (_err) {
           // Continue on transient frame drop
@@ -241,7 +239,7 @@ export default function VisionStudioView({
     stopHardwareCamera();
     if (!activeId) return;
 
-    setFpsText("Saving...");
+    setFpsText("Building PDF...");
     const fd = new FormData();
     fd.append("live_id", activeId);
     const resp = await fetch("/api/live/stop", { method: "POST", body: fd });
@@ -255,9 +253,7 @@ export default function VisionStudioView({
     }
   };
 
-  // -------------------------------------------------------------------------
-  // Mode 2: Uploaded Video Live Stream
-  // -------------------------------------------------------------------------
+  // Mode 2: Uploaded Video Live Playback
   const startVideoStream = async () => {
     if (!videoFile) {
       alert("Choose a video file first.");
@@ -277,7 +273,7 @@ export default function VisionStudioView({
     if (!res.ok) {
       alert("Video upload failed.");
       setIsVideoStreaming(false);
-      setFpsText("Idle");
+      setFpsText("Ready");
       return;
     }
     const { job_id } = await res.json();
@@ -323,9 +319,7 @@ export default function VisionStudioView({
     await fetch(`/api/video/stop/${videoJobIdRef.current}`, { method: "POST" });
   };
 
-  // -------------------------------------------------------------------------
-  // Mode 3: Still Photo & Grad-CAM
-  // -------------------------------------------------------------------------
+  // Mode 3: Still Photo & Defect Heatmap
   const analyzePhoto = async () => {
     if (!photoFile) {
       alert("Choose a photo file first.");
@@ -334,7 +328,7 @@ export default function VisionStudioView({
     resetMetrics();
     setIsPhotoLoading(true);
     setPhotoViewMode("boxes");
-    setFpsText("Grading...");
+    setFpsText("Scanning...");
 
     const fd = new FormData();
     fd.append("environment", environment);
@@ -345,7 +339,7 @@ export default function VisionStudioView({
     setIsPhotoLoading(false);
     if (!res.ok) {
       alert("Photo inspection failed.");
-      setFpsText("Idle");
+      setFpsText("Ready");
       return;
     }
     const data = await res.json();
@@ -380,15 +374,13 @@ export default function VisionStudioView({
 
   return (
     <div className="grid xl:grid-cols-12 gap-5 items-start">
-      {/* Left 8 Columns: Unified Toolbar + Clean Optical Viewport + Crop Tray */}
+      {/* Left 8 Columns: Unified Toolbar + Viewport + Detected Thumbnails */}
       <div className="xl:col-span-8 space-y-4">
         <div className="surface-card p-4 sm:p-5 space-y-4">
-          {/* Unified Single-Row Precision Control Bar */}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            {/* Segmented Mode Pill */}
             <div className="inline-flex p-1 rounded-xl surface-subtle">
               {[
-                { id: "live", label: "Live", icon: Camera },
+                { id: "live", label: "Live Camera", icon: Camera },
                 { id: "video", label: "Video", icon: Film },
                 { id: "photo", label: "Photo", icon: ImageIcon },
               ].map((t) => {
@@ -399,10 +391,10 @@ export default function VisionStudioView({
                     key={t.id}
                     type="button"
                     onClick={() => switchModeSafe(t.id)}
-                    className={`px-3.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition ${
+                    className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition ${
                       active
-                        ? "bg-white dark:bg-carbon-800 text-zinc-900 dark:text-white shadow-xs"
-                        : "text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200"
+                        ? "bg-cyan-400/15 text-cyan-600 dark:text-cyan-300 border border-cyan-400/30"
+                        : "text-slate-500 hover:text-slate-900 dark:hover:text-slate-200 border border-transparent"
                     }`}
                   >
                     <Icon className="w-3.5 h-3.5" />
@@ -412,7 +404,6 @@ export default function VisionStudioView({
               })}
             </div>
 
-            {/* Environment & Threshold Controls */}
             <div className="flex flex-wrap items-center gap-2.5">
               <select
                 value={environment}
@@ -424,9 +415,11 @@ export default function VisionStudioView({
               </select>
 
               <div className="flex items-center gap-2 px-3 py-1.5 surface-subtle text-xs">
-                <Sliders className="w-3.5 h-3.5 text-zinc-400" />
-                <span className="text-zinc-500 dark:text-zinc-400">Thresh</span>
-                <span className="font-mono font-semibold w-8">{threshold.toFixed(2)}</span>
+                <Sliders className="w-3.5 h-3.5 text-cyan-400" />
+                <span className="text-slate-500 dark:text-slate-400">Sensitivity</span>
+                <span className="font-mono font-semibold text-cyan-500 dark:text-cyan-300 w-8">
+                  {threshold.toFixed(2)}
+                </span>
                 <input
                   type="range"
                   min="0.20"
@@ -434,23 +427,22 @@ export default function VisionStudioView({
                   step="0.05"
                   value={threshold}
                   onChange={(e) => setThreshold(parseFloat(e.target.value))}
-                  className="w-20 accent-zinc-900 dark:accent-zinc-200"
+                  className="w-20 accent-cyan-400"
                 />
               </div>
             </div>
           </div>
 
-          {/* Mode Action Strip */}
           {mode === "live" && (
-            <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-zinc-200/70 dark:border-white/[0.06]">
+            <div className="flex flex-wrap items-center justify-between gap-2.5 pt-3 border-t border-slate-200/80 dark:border-white/[0.07]">
               <select
                 value={facingMode}
                 onChange={(e) => handleFacingChange(e.target.value)}
                 disabled={isTrackingLive}
                 className="px-3 py-2 rounded-xl text-xs font-medium surface-subtle focus:outline-none"
               >
-                <option value="environment">Mobile Back Lens (Environment)</option>
-                <option value="user">Laptop Webcam / Front Lens</option>
+                <option value="environment">Phone Back Camera</option>
+                <option value="user">Laptop Webcam</option>
               </select>
 
               <div className="flex items-center gap-2">
@@ -460,8 +452,8 @@ export default function VisionStudioView({
                     onClick={() => openCameraPreview(facingMode)}
                     className="px-3.5 py-2 btn-secondary-clean text-xs inline-flex items-center gap-1.5"
                   >
-                    <Video className="w-3.5 h-3.5" />
-                    <span>Aim Camera</span>
+                    <Video className="w-3.5 h-3.5 text-cyan-400" />
+                    <span>Preview Camera</span>
                   </button>
                 )}
 
@@ -472,7 +464,7 @@ export default function VisionStudioView({
                     className="px-4 py-2 btn-primary-clean text-xs inline-flex items-center gap-1.5"
                   >
                     <Play className="w-3.5 h-3.5" />
-                    <span>Start Tracking</span>
+                    <span>Start Scan</span>
                   </button>
                 ) : (
                   <button
@@ -481,7 +473,7 @@ export default function VisionStudioView({
                     className="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white inline-flex items-center gap-1.5 transition"
                   >
                     <Square className="w-3.5 h-3.5" />
-                    <span>Stop &amp; Save Report</span>
+                    <span>Stop &amp; Create Report</span>
                   </button>
                 )}
               </div>
@@ -489,11 +481,11 @@ export default function VisionStudioView({
           )}
 
           {mode === "video" && (
-            <div className="space-y-2.5 pt-2 border-t border-zinc-200/70 dark:border-white/[0.06]">
+            <div className="space-y-2.5 pt-3 border-t border-slate-200/80 dark:border-white/[0.07]">
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-                <label className="flex-1 cursor-pointer px-3.5 py-2.5 rounded-xl border border-dashed border-zinc-300 dark:border-white/15 hover:border-zinc-500 dark:hover:border-white/30 surface-subtle flex items-center gap-2.5 transition">
-                  <Upload className="w-4 h-4 text-zinc-400 shrink-0" />
-                  <span className="text-xs truncate text-zinc-600 dark:text-zinc-300">
+                <label className="flex-1 cursor-pointer px-3.5 py-2.5 rounded-xl border border-dashed border-slate-300 dark:border-white/15 hover:border-cyan-400/50 surface-subtle flex items-center gap-2.5 transition">
+                  <Upload className="w-4 h-4 text-cyan-400 shrink-0" />
+                  <span className="text-xs truncate text-slate-600 dark:text-slate-300">
                     {videoFile
                       ? `${videoFile.name} (${(videoFile.size / (1024 * 1024)).toFixed(1)} MB)`
                       : "Select or drop video file (.mp4, .mov, .avi, .webm)"}
@@ -522,15 +514,15 @@ export default function VisionStudioView({
                     className="px-4 py-2.5 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white inline-flex items-center justify-center gap-1.5 shrink-0 transition"
                   >
                     <Square className="w-3.5 h-3.5" />
-                    <span>Stop &amp; Save</span>
+                    <span>Stop &amp; Create Report</span>
                   </button>
                 )}
               </div>
 
               {(isVideoStreaming || videoProgress > 0) && (
-                <div className="h-1 rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden">
+                <div className="h-1.5 rounded-full bg-slate-200 dark:bg-obsidian-850 overflow-hidden">
                   <div
-                    className="h-full bg-zinc-900 dark:bg-zinc-200 transition-all duration-200"
+                    className="h-full bg-cyan-400 transition-all duration-200"
                     style={{ width: `${videoProgress}%` }}
                   />
                 </div>
@@ -539,11 +531,11 @@ export default function VisionStudioView({
           )}
 
           {mode === "photo" && (
-            <div className="space-y-2.5 pt-2 border-t border-zinc-200/70 dark:border-white/[0.06]">
+            <div className="space-y-2.5 pt-3 border-t border-slate-200/80 dark:border-white/[0.07]">
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-                <label className="flex-1 cursor-pointer px-3.5 py-2.5 rounded-xl border border-dashed border-zinc-300 dark:border-white/15 hover:border-zinc-500 dark:hover:border-white/30 surface-subtle flex items-center gap-2.5 transition">
-                  <Upload className="w-4 h-4 text-zinc-400 shrink-0" />
-                  <span className="text-xs truncate text-zinc-600 dark:text-zinc-300">
+                <label className="flex-1 cursor-pointer px-3.5 py-2.5 rounded-xl border border-dashed border-slate-300 dark:border-white/15 hover:border-cyan-400/50 surface-subtle flex items-center gap-2.5 transition">
+                  <Upload className="w-4 h-4 text-cyan-400 shrink-0" />
+                  <span className="text-xs truncate text-slate-600 dark:text-slate-300">
                     {photoFile
                       ? `${photoFile.name} (${(photoFile.size / 1024).toFixed(0)} KB)`
                       : "Select or drop tomato photo (.jpg, .png, .webp)"}
@@ -562,7 +554,7 @@ export default function VisionStudioView({
                   onClick={analyzePhoto}
                   className="px-4 py-2.5 btn-primary-clean text-xs shrink-0"
                 >
-                  {isPhotoLoading ? "Grading..." : "Analyze Photo"}
+                  {isPhotoLoading ? "Scanning..." : "Analyze Photo"}
                 </button>
               </div>
 
@@ -570,7 +562,7 @@ export default function VisionStudioView({
                 <div className="flex items-center gap-1.5">
                   {[
                     { id: "boxes", label: "Detections" },
-                    { id: "gradcam", label: "Grad-CAM" },
+                    { id: "gradcam", label: "Defect Heatmap" },
                     { id: "split", label: "Side-by-Side" },
                   ].map((v) => (
                     <button
@@ -579,8 +571,8 @@ export default function VisionStudioView({
                       onClick={() => setPhotoViewMode(v.id)}
                       className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition ${
                         photoViewMode === v.id
-                          ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950"
-                          : "surface-subtle text-zinc-500"
+                          ? "bg-cyan-400 text-slate-950 font-semibold"
+                          : "surface-subtle text-slate-500"
                       }`}
                     >
                       {v.label}
@@ -591,31 +583,31 @@ export default function VisionStudioView({
             </div>
           )}
 
-          {/* Optical Cinema Viewport */}
-          <div className="relative rounded-xl overflow-hidden bg-carbon-950 border border-zinc-800/80 min-h-[390px] sm:min-h-[450px] flex items-center justify-center">
+          {/* Cinema Viewport */}
+          <div className="relative rounded-xl overflow-hidden bg-obsidian-950 border border-white/[0.08] min-h-[390px] sm:min-h-[450px] flex items-center justify-center">
             <div className="absolute top-3 left-3 right-3 z-10 flex items-center justify-between pointer-events-none">
-              <div className="px-2.5 py-1 rounded-full bg-black/65 backdrop-blur-md border border-white/10 text-[10px] font-mono uppercase tracking-wider text-zinc-300 flex items-center gap-1.5">
+              <div className="px-2.5 py-1 rounded-full bg-black/70 backdrop-blur-md border border-white/10 text-[11px] font-medium text-slate-200 flex items-center gap-1.5">
                 <span
-                  className={`w-1.5 h-1.5 rounded-full ${
+                  className={`w-2 h-2 rounded-full ${
                     isTrackingLive || isVideoStreaming
                       ? "bg-rose-500 animate-pulse"
                       : cameraPreviewOn
-                      ? "bg-emerald-400"
-                      : "bg-zinc-500"
+                      ? "bg-cyan-400"
+                      : "bg-slate-500"
                   }`}
                 />
                 <span>
                   {isTrackingLive
-                    ? "LIVE TRACKING"
+                    ? "Live Scan"
                     : isVideoStreaming
-                    ? "VIDEO STREAM"
+                    ? "Playing Video"
                     : cameraPreviewOn
-                    ? "OPTICAL AIM"
-                    : "STANDBY"}
+                    ? "Camera Preview"
+                    : "Standby"}
                 </span>
               </div>
 
-              <div className="px-2.5 py-1 rounded-full bg-black/65 backdrop-blur-md border border-white/10 text-[10px] font-mono text-zinc-300">
+              <div className="px-2.5 py-1 rounded-full bg-black/70 backdrop-blur-md border border-white/10 text-[11px] font-mono text-cyan-300">
                 {fpsText}
               </div>
             </div>
@@ -640,7 +632,7 @@ export default function VisionStudioView({
                   />
                   <img
                     src={`data:image/jpeg;base64,${gradcamB64}`}
-                    alt="Grad-CAM"
+                    alt="Defect heatmap"
                     className="w-full max-h-[440px] object-contain rounded-lg"
                   />
                 </div>
@@ -657,15 +649,15 @@ export default function VisionStudioView({
               )
             ) : (
               !cameraPreviewOn && (
-                <div className="text-center px-6 py-12 max-w-xs space-y-1.5">
-                  <Camera className="w-7 h-7 text-zinc-600 mx-auto stroke-[1.5]" />
-                  <div className="text-xs font-medium text-zinc-400">Optical Viewport</div>
-                  <div className="text-[11px] text-zinc-600">
+                <div className="text-center px-6 py-12 max-w-xs space-y-2">
+                  <Camera className="w-7 h-7 text-slate-600 mx-auto stroke-[1.6]" />
+                  <div className="text-xs font-medium text-slate-300">Camera &amp; Media Stage</div>
+                  <div className="text-[11px] text-slate-500">
                     {mode === "live"
-                      ? "Aim lens or start live tracking above"
+                      ? "Preview your camera or press Start Scan above"
                       : mode === "video"
-                      ? "Drop a recorded video clip above"
-                      : "Drop a photo above to inspect"}
+                      ? "Select a recorded video file above to play and count"
+                      : "Select a tomato photo above to inspect quality"}
                   </div>
                 </div>
               )
@@ -673,22 +665,16 @@ export default function VisionStudioView({
           </div>
         </div>
 
-        {/* Clean Monochrome Cropped Thumbnails Tray */}
-        <div className="surface-card p-4">
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-              Tracked Fruit Captures
-            </span>
-            <span className="text-[11px] text-zinc-400 num-mono">
-              {recentCrops.length} recent
-            </span>
-          </div>
-
-          {recentCrops.length === 0 ? (
-            <div className="py-3 text-center text-xs text-zinc-400 dark:text-zinc-600">
-              Cropped fruit thumbnails appear here during active tracking
+        {/* Detected Tomato Thumbnails Strip */}
+        {recentCrops.length > 0 && (
+          <div className="surface-card p-4">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-xs font-semibold">Detected Tomatoes</span>
+              <span className="text-[11px] text-slate-400 num-mono">
+                Latest {recentCrops.length}
+              </span>
             </div>
-          ) : (
+
             <div className="flex items-center gap-2.5 overflow-x-auto pb-1">
               {recentCrops.map((crop) => (
                 <div
@@ -702,30 +688,32 @@ export default function VisionStudioView({
                       className="w-14 h-14 mx-auto rounded-lg object-cover mb-1"
                     />
                   )}
-                  <div className="text-[10px] font-mono text-zinc-400">#{crop.track_id}</div>
+                  <div className="text-[10px] font-mono text-slate-400">#{crop.track_id}</div>
                   <div className="flex items-center justify-center gap-1 text-[10px] font-medium capitalize truncate">
-                    <span className={`w-1.5 h-1.5 rounded-full ${DOTS[crop.class_name] || "bg-zinc-400"}`} />
+                    <span className={`w-1.5 h-1.5 rounded-full ${DOTS[crop.class_name] || "bg-slate-400"}`} />
                     <span>{crop.class_name}</span>
                   </div>
                 </div>
               ))}
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
-      {/* Right 4 Columns: Quiet Telemetry Panel */}
+      {/* Right 4 Columns: Live Count & Ripeness Panel */}
       <div className="xl:col-span-4 space-y-4">
-        <div className="surface-card p-5 space-y-5">
-          {/* Hero Total Count + Thin Ring Donut */}
-          <div className="flex items-center justify-between pb-4 border-b border-zinc-200/70 dark:border-white/[0.06]">
+        <div className="surface-card p-5 space-y-5 relative overflow-hidden">
+          <div className="absolute top-0 left-0 right-0 h-[3px] bg-cyan-400" />
+          <div className="flex items-center justify-between pb-4 border-b border-slate-200/80 dark:border-white/[0.07]">
             <div>
-              <div className="text-xs text-zinc-500 dark:text-zinc-400">Unique Tomatoes</div>
-              <div className="text-4xl font-semibold tracking-tight num-mono mt-1">
+              <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                Unique Tomatoes
+              </div>
+              <div className="text-4xl font-bold tracking-tight num-mono text-cyan-600 dark:text-cyan-300 mt-1">
                 {totalCount}
               </div>
-              <div className="text-[11px] text-zinc-400 dark:text-zinc-500 mt-1">
-                ByteTrack deduplicated
+              <div className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">
+                Unique count
               </div>
             </div>
 
@@ -749,20 +737,19 @@ export default function VisionStudioView({
                   </PieChart>
                 </ResponsiveContainer>
               ) : (
-                <div className="w-full h-full rounded-full border-2 border-zinc-200 dark:border-zinc-800 flex items-center justify-center text-[10px] text-zinc-400 num-mono">
+                <div className="w-full h-full rounded-full border-2 border-slate-200 dark:border-white/10 flex items-center justify-center text-[10px] text-slate-400 num-mono">
                   0
                 </div>
               )}
             </div>
           </div>
 
-          {/* 4 Minimalist Category Rows with Thin 3px Hairlines */}
           <div className="space-y-3.5 num-mono">
             {[
               { key: "unripe", label: "Unripe", line: "bg-emerald-400" },
-              { key: "ripe", label: "Ripe", line: "bg-rose-500" },
+              { key: "ripe", label: "Ripe", line: "bg-cyan-400" },
               { key: "overripe", label: "Overripe", line: "bg-amber-400" },
-              { key: "spoiled", label: "Spoiled", line: "bg-violet-400" },
+              { key: "spoiled", label: "Spoiled", line: "bg-rose-500" },
             ].map((cat) => {
               const val = counts[cat.key] || 0;
               const pct = totalCount > 0 ? ((val / totalCount) * 100).toFixed(1) : "0.0";
@@ -770,15 +757,15 @@ export default function VisionStudioView({
                 <div key={cat.key}>
                   <div className="flex items-center justify-between text-xs mb-1.5">
                     <span className="flex items-center gap-2 font-medium">
-                      <span className={`w-1.5 h-1.5 rounded-full ${cat.line}`} />
+                      <span className={`w-2 h-2 rounded-full ${cat.line}`} />
                       {cat.label}
                     </span>
                     <span>
                       <strong className="font-semibold">{val}</strong>{" "}
-                      <span className="text-zinc-400">({pct}%)</span>
+                      <span className="text-slate-400">({pct}%)</span>
                     </span>
                   </div>
-                  <div className="h-[3px] rounded-full bg-zinc-200/80 dark:bg-white/[0.06] overflow-hidden">
+                  <div className="h-1 rounded-full bg-slate-200 dark:bg-white/[0.07] overflow-hidden">
                     <div
                       className={`h-full ${cat.line} transition-all duration-200`}
                       style={{ width: `${totalCount > 0 ? (val / totalCount) * 100 : 0}%` }}
@@ -789,34 +776,31 @@ export default function VisionStudioView({
             })}
           </div>
 
-          {/* Instant Report Action Bar */}
           {latestReport && (
-            <div className="pt-3 border-t border-zinc-200/70 dark:border-white/[0.06] flex items-center gap-2">
+            <div className="pt-3 border-t border-slate-200/80 dark:border-white/[0.07] flex items-center gap-2">
               <button
                 onClick={() => onReportGenerated(latestReport)}
                 className="flex-1 py-2 btn-secondary-clean text-xs inline-flex items-center justify-center gap-1.5"
               >
-                <Eye className="w-3.5 h-3.5" />
-                <span>Preview Report</span>
+                <Eye className="w-3.5 h-3.5 text-cyan-400" />
+                <span>View Summary</span>
               </button>
               <a
                 href={latestReport.pdf_download_url}
                 className="flex-1 py-2 btn-primary-clean text-xs inline-flex items-center justify-center gap-1.5"
               >
                 <Download className="w-3.5 h-3.5" />
-                <span>A4 PDF</span>
+                <span>Download PDF</span>
               </a>
             </div>
           )}
         </div>
 
-        {/* Minimalist Monochrome Count Velocity Curve */}
+        {/* Live Count Trend Sparkline (only rendered once active or populated) */}
         <div className="surface-card p-5">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-              Count Velocity
-            </span>
-            <span className="text-[11px] text-zinc-400 num-mono">Live frames</span>
+            <span className="text-xs font-semibold">Live Count Trend</span>
+            <span className="text-[11px] text-slate-400 num-mono">Per frame</span>
           </div>
 
           <div className="h-36">
@@ -824,35 +808,35 @@ export default function VisionStudioView({
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={timeline}>
                   <defs>
-                    <linearGradient id="cleanCurve" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#a1a1aa" stopOpacity={0.28} />
-                      <stop offset="95%" stopColor="#a1a1aa" stopOpacity={0.0} />
+                    <linearGradient id="cyanCurve" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#22d3ee" stopOpacity={0.32} />
+                      <stop offset="95%" stopColor="#22d3ee" stopOpacity={0.0} />
                     </linearGradient>
                   </defs>
                   <XAxis dataKey="t" hide />
-                  <YAxis stroke="#71717a" fontSize={10} allowDecimals={false} tickLine={false} axisLine={false} width={24} />
+                  <YAxis stroke="#94a3b8" fontSize={10} allowDecimals={false} tickLine={false} axisLine={false} width={24} />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: "#111114",
-                      borderColor: "rgba(255,255,255,0.08)",
+                      backgroundColor: "#0f1420",
+                      borderColor: "rgba(255,255,255,0.1)",
                       borderRadius: "10px",
                       fontSize: "11px",
-                      color: "#f4f4f5",
+                      color: "#f8fafc",
                     }}
                   />
                   <Area
                     type="monotone"
                     dataKey="Total"
-                    stroke="#e4e4e7"
-                    strokeWidth={1.6}
-                    fill="url(#cleanCurve)"
+                    stroke="#22d3ee"
+                    strokeWidth={2}
+                    fill="url(#cyanCurve)"
                     isAnimationActive={false}
                   />
                 </AreaChart>
               </ResponsiveContainer>
             ) : (
-              <div className="h-full flex items-center justify-center text-xs text-zinc-400 dark:text-zinc-600">
-                Awaiting active stream
+              <div className="h-full flex items-center justify-center text-xs text-slate-400 dark:text-slate-500">
+                Start a scan to view live count progress
               </div>
             )}
           </div>

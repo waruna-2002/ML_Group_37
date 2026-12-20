@@ -5,16 +5,16 @@ export default {
   theme: {
     extend: {
       colors: {
-        carbon: {
-          950: "#09090b",
-          900: "#111114",
-          850: "#16161a",
-          800: "#1c1c22",
+        obsidian: {
+          950: "#07090f",
+          900: "#0f1420",
+          850: "#151c2c",
+          800: "#1c2539",
         },
       },
       keyframes: {
         fadeUp: {
-          "0%": { opacity: "0", transform: "translateY(12px) scale(0.985)" },
+          "0%": { opacity: "0", transform: "translateY(10px) scale(0.99)" },
           "100%": { opacity: "1", transform: "translateY(0) scale(1)" },
         },
         splashSweep: {
@@ -27,7 +27,7 @@ export default {
         },
       },
       animation: {
-        "fade-up": "fadeUp 0.48s cubic-bezier(0.16, 1, 0.3, 1) forwards",
+        "fade-up": "fadeUp 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards",
         "splash-sweep": "splashSweep 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards",
         "slow-spin": "slowSpin 10s linear infinite",
       },

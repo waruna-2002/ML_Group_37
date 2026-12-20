@@ -2,22 +2,26 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Precision monochrome aerospace surface utilities */
+/* High-contrast Obsidian surfaces with subtle Cyan (#22d3ee) hover focus */
 @layer components {
   .surface-card {
-    @apply bg-white dark:bg-carbon-900 border border-zinc-200/85 dark:border-white/[0.07] rounded-2xl shadow-sm transition-colors duration-200;
+    @apply bg-white dark:bg-obsidian-900 border border-slate-200/90 dark:border-white/[0.085] rounded-2xl shadow-sm dark:shadow-[0_8px_28px_rgba(0,0,0,0.38),inset_0_1px_0_rgba(255,255,255,0.05)] transition-all duration-200;
+  }
+
+  .surface-card-hover {
+    @apply surface-card hover:border-cyan-500/45 dark:hover:border-cyan-400/40 dark:hover:shadow-[0_10px_32px_rgba(34,211,238,0.07)];
   }
 
   .surface-subtle {
-    @apply bg-zinc-100/80 dark:bg-carbon-850 border border-zinc-200/70 dark:border-white/[0.05] rounded-xl;
+    @apply bg-slate-100 dark:bg-obsidian-850 border border-slate-200/80 dark:border-white/[0.07] rounded-xl;
   }
 
   .btn-primary-clean {
-    @apply bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white font-semibold rounded-xl transition-all duration-150 active:scale-[0.99] disabled:opacity-45;
+    @apply bg-cyan-500 text-slate-950 hover:bg-cyan-400 dark:bg-cyan-400 dark:text-slate-950 dark:hover:bg-cyan-300 font-semibold rounded-xl shadow-md shadow-cyan-500/15 transition-all duration-150 active:scale-[0.99] disabled:opacity-45;
   }
 
   .btn-secondary-clean {
-    @apply bg-zinc-100 text-zinc-700 hover:bg-zinc-200/80 dark:bg-carbon-800 dark:text-zinc-200 dark:hover:bg-zinc-800 border border-zinc-200/80 dark:border-white/[0.07] font-medium rounded-xl transition-all duration-150;
+    @apply bg-slate-100 text-slate-700 hover:bg-slate-200/80 dark:bg-obsidian-850 dark:text-slate-200 dark:hover:bg-obsidian-800 border border-slate-200/90 dark:border-white/[0.085] hover:border-cyan-500/35 dark:hover:border-cyan-400/35 font-medium rounded-xl transition-all duration-150;
   }
 
   .num-mono {
@@ -35,6 +39,6 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(113, 113, 122, 0.28);
+  background: rgba(148, 163, 184, 0.25);
   border-radius: 999px;
 }

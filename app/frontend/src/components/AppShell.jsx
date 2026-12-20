@@ -1,25 +1,27 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Camera,
   ChevronLeft,
   ChevronRight,
-  Copy,
   FileText,
   Film,
   Image as ImageIcon,
   LayoutGrid,
   LogIn,
   LogOut,
+  Maximize2,
   Menu,
+  Minimize2,
   Moon,
-  Plus,
+  QrCode,
   Scan,
   Sun,
   X,
 } from "lucide-react";
 import { useTheme } from "../context/ThemeContext";
+import ConnectPhoneModal from "./ConnectPhoneModal";
 
-// Minimalist monochrome sidebar supporting both Guest one-off mode and Logged-In history mode
+// High-contrast Obsidian + Cyan sidebar and compact top header
 export default function AppShell({
   user,
   activeView,
@@ -32,7 +34,22 @@ export default function AppShell({
   const { dark, toggleTheme } = useTheme();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [phoneModalOpen, setPhoneModalOpen] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  useEffect(() => {
+    const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener("fullscreenchange", onFsChange);
+    return () => document.removeEventListener("fullscreenchange", onFsChange);
+  }, []);
+
+  const toggleFullscreen = () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.();
+    } else {
+      document.exitFullscreen?.();
+    }
+  };
 
   const navItems = [
     { id: "dashboard", label: "Overview", icon: LayoutGrid },
@@ -47,46 +64,39 @@ export default function AppShell({
     setMobileOpen(false);
   };
 
-  const copyWifiUrl = () => {
-    if (systemInfo?.mobile_url && navigator.clipboard) {
-      navigator.clipboard.writeText(systemInfo.mobile_url);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1600);
-    }
-  };
-
   const isTrained = Boolean(systemInfo?.is_trained);
 
   return (
-    <div className="min-h-screen flex bg-zinc-50 dark:bg-carbon-950 text-zinc-900 dark:text-zinc-100">
+    <div className="min-h-screen flex bg-slate-50 dark:bg-obsidian-950 text-slate-900 dark:text-slate-100">
       {mobileOpen && (
         <div
           onClick={() => setMobileOpen(false)}
-          className="fixed inset-0 z-40 bg-black/60 backdrop-blur-xs lg:hidden"
+          className="fixed inset-0 z-40 bg-black/65 backdrop-blur-xs lg:hidden"
         />
       )}
 
-      {/* Slim Monochrome Left Sidebar */}
+      {/* Left Collapsible Sidebar */}
       <aside
-        className={`fixed lg:static inset-y-0 left-0 z-50 flex flex-col bg-white dark:bg-carbon-950 border-r border-zinc-200/85 dark:border-white/[0.07] transition-all duration-200 ${
-          collapsed ? "w-[68px]" : "w-[236px]"
+        className={`fixed lg:static inset-y-0 left-0 z-50 flex flex-col bg-white dark:bg-obsidian-900 border-r border-slate-200/90 dark:border-white/[0.08] transition-all duration-200 ${
+          collapsed ? "w-[70px]" : "w-[236px]"
         } ${mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}
       >
-        <div className="h-14 px-4 flex items-center justify-between border-b border-zinc-200/80 dark:border-white/[0.06]">
+        {/* Brand Header */}
+        <div className="h-15 px-4 py-3.5 flex items-center justify-between border-b border-slate-200/80 dark:border-white/[0.07]">
           <button
             onClick={() => handleSelect("dashboard")}
             className="flex items-center gap-2.5 text-left focus:outline-none"
           >
-            <div className="w-8 h-8 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-xl bg-cyan-400/15 border border-cyan-400/35 text-cyan-500 dark:text-cyan-400 flex items-center justify-center shrink-0">
               <Scan className="w-4 h-4" />
             </div>
             {!collapsed && (
               <div>
-                <div className="font-semibold text-sm tracking-tight leading-none">
+                <div className="font-bold text-sm tracking-tight leading-none">
                   TomatoVision
                 </div>
-                <div className="text-[10px] text-zinc-400 dark:text-zinc-500 mt-1">
-                  ML_Group_37
+                <div className="text-[10px] text-slate-400 dark:text-slate-500 mt-1">
+                  Quality &amp; Count Studio
                 </div>
               </div>
             )}
@@ -94,7 +104,7 @@ export default function AppShell({
 
           <button
             onClick={() => setCollapsed(!collapsed)}
-            className="hidden lg:flex w-6 h-6 rounded-md items-center justify-center text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-white/[0.06]"
+            className="hidden lg:flex w-6 h-6 rounded-md items-center justify-center text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06]"
             title="Collapse sidebar"
           >
             {collapsed ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronLeft className="w-3.5 h-3.5" />}
@@ -102,12 +112,13 @@ export default function AppShell({
 
           <button
             onClick={() => setMobileOpen(false)}
-            className="lg:hidden p-1 text-zinc-400 hover:text-zinc-100"
+            className="lg:hidden p-1 text-slate-400 hover:text-white"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
+        {/* Primary Navigation */}
         <nav className="flex-1 py-4 px-2.5 space-y-1 overflow-y-auto">
           {navItems.map((item) => {
             const Icon = item.icon;
@@ -117,86 +128,72 @@ export default function AppShell({
                 key={item.id}
                 onClick={() => handleSelect(item.id)}
                 title={collapsed ? item.label : undefined}
-                className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-[13px] font-medium transition-colors ${
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-medium transition-all ${
                   active
-                    ? "bg-zinc-900 text-white dark:bg-white/[0.09] dark:text-white"
-                    : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/[0.04]"
+                    ? "bg-cyan-400/12 text-cyan-600 dark:text-cyan-300 border border-cyan-400/30 shadow-xs"
+                    : "text-slate-500 dark:text-slate-400 border border-transparent hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-white/[0.04]"
                 }`}
               >
-                <Icon className="w-4 h-4 shrink-0 stroke-[1.8]" />
+                <Icon
+                  className={`w-4 h-4 shrink-0 stroke-[1.9] ${
+                    active ? "text-cyan-500 dark:text-cyan-400" : ""
+                  }`}
+                />
                 {!collapsed && <span className="truncate">{item.label}</span>}
               </button>
             );
           })}
-
-          {!collapsed && systemInfo?.mobile_url && (
-            <div className="mt-6 mx-0.5 p-3 surface-subtle">
-              <div className="flex items-center justify-between text-[11px] font-medium text-zinc-500 dark:text-zinc-400 mb-1">
-                <span>Phone Camera URL</span>
-                <button
-                  onClick={copyWifiUrl}
-                  className="inline-flex items-center gap-1 text-zinc-700 dark:text-zinc-200 hover:underline"
-                >
-                  <Copy className="w-3 h-3" />
-                  <span>{copied ? "Copied" : "Copy"}</span>
-                </button>
-              </div>
-              <div className="text-[11px] font-mono text-zinc-400 dark:text-zinc-500 truncate">
-                {systemInfo.mobile_url}
-              </div>
-            </div>
-          )}
         </nav>
 
-        {/* Bottom Appearance & Optional History Account Footer */}
-        <div className="p-2.5 border-t border-zinc-200/80 dark:border-white/[0.06] space-y-1.5">
+        {/* Clean Sidebar Utility Footer (Connect Phone QR + Theme + Optional User) */}
+        <div className="p-2.5 border-t border-slate-200/80 dark:border-white/[0.07] space-y-1.5">
           <button
-            onClick={toggleTheme}
-            className="w-full flex items-center justify-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-white/[0.05] transition"
+            onClick={() => setPhoneModalOpen(true)}
+            title="Connect Phone Camera via QR"
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 btn-secondary-clean text-xs"
           >
-            {dark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
-            {!collapsed && <span>{dark ? "Light Appearance" : "Dark Appearance"}</span>}
+            <QrCode className="w-3.5 h-3.5 text-cyan-500 dark:text-cyan-400 shrink-0" />
+            {!collapsed && <span>Connect Phone</span>}
           </button>
 
-          {user ? (
-            <div className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-xl surface-subtle">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-7 h-7 rounded-full bg-zinc-900 dark:bg-zinc-200 text-white dark:text-zinc-950 font-semibold text-xs flex items-center justify-center shrink-0">
+          <button
+            onClick={toggleTheme}
+            title="Switch theme"
+            className="w-full flex items-center justify-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-white/[0.05] transition"
+          >
+            {dark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+            {!collapsed && <span>{dark ? "Light Theme" : "Dark Theme"}</span>}
+          </button>
+
+          {user && (
+            <div className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl surface-subtle">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="w-7 h-7 rounded-full bg-cyan-400/20 border border-cyan-400/40 text-cyan-300 font-bold text-xs flex items-center justify-center shrink-0">
                   {user.full_name?.slice(0, 1).toUpperCase() || "U"}
                 </div>
                 {!collapsed && (
                   <div className="min-w-0">
-                    <div className="text-xs font-medium truncate">{user.full_name}</div>
-                    <div className="text-[10px] text-zinc-400 dark:text-zinc-500 truncate">
-                      History Sync On
-                    </div>
+                    <div className="text-xs font-semibold truncate">{user.full_name}</div>
+                    <div className="text-[10px] text-emerald-400 truncate">History Active</div>
                   </div>
                 )}
               </div>
               <button
                 onClick={onLogout}
-                title="Sign Out to Guest Mode"
-                className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition shrink-0"
+                title="Sign Out"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 transition shrink-0"
               >
                 <LogOut className="w-3.5 h-3.5" />
               </button>
             </div>
-          ) : (
-            <button
-              onClick={() => onOpenAuthModal("login")}
-              title="Sign in to save inspection history"
-              className="w-full flex items-center justify-center gap-2 px-3 py-2 btn-secondary-clean text-xs"
-            >
-              <LogIn className="w-3.5 h-3.5 shrink-0" />
-              {!collapsed && <span>Sign In for History</span>}
-            </button>
           )}
         </div>
       </aside>
 
-      {/* Main Workspace */}
+      {/* Main Content Workspace */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-14 px-4 lg:px-8 flex items-center justify-between border-b border-zinc-200/80 dark:border-white/[0.06] bg-white/80 dark:bg-carbon-950/80 backdrop-blur-md sticky top-0 z-30">
+        {/* Clean Uncluttered Top Header */}
+        <header className="h-15 px-4 lg:px-8 flex items-center justify-between border-b border-slate-200/80 dark:border-white/[0.07] bg-white/85 dark:bg-obsidian-950/80 backdrop-blur-md sticky top-0 z-30">
           <div className="flex items-center gap-3">
             <button
               onClick={() => setMobileOpen(true)}
@@ -204,52 +201,58 @@ export default function AppShell({
             >
               <Menu className="w-4 h-4" />
             </button>
-            <h1 className="text-sm font-semibold tracking-tight">
-              {navItems.find((n) => n.id === activeView)?.label || "Console"}
+            <h1 className="text-sm sm:text-base font-semibold tracking-tight">
+              {navItems.find((n) => n.id === activeView)?.label || "Overview"}
             </h1>
-            {!user && (
-              <span className="hidden sm:inline-flex px-2 py-0.5 rounded-md surface-subtle text-[10px] font-medium text-zinc-500 dark:text-zinc-400">
-                Guest Mode
-              </span>
-            )}
           </div>
 
           <div className="flex items-center gap-2.5">
-            <div className="hidden md:flex items-center gap-2 px-3 py-1 rounded-full surface-subtle text-[11px] text-zinc-500 dark:text-zinc-400">
+            {/* Single Consolidated Status Pill */}
+            <div className="flex items-center gap-2 px-3 py-1 rounded-full surface-subtle text-[11px] font-medium text-slate-600 dark:text-slate-300">
               <span
-                className={`w-1.5 h-1.5 rounded-full ${
-                  isTrained ? "bg-emerald-400" : "bg-amber-400"
+                className={`w-2 h-2 rounded-full ${
+                  isTrained ? "bg-emerald-400" : "bg-cyan-400"
                 }`}
               />
-              <span>{isTrained ? "Trained Model Active" : "Preview Mode (Untrained)"}</span>
+              <span>{isTrained ? "AI Model Active" : "Demo Preview"}</span>
             </div>
 
+            {/* Presentation Fullscreen Toggle to hide browser tabs during live demo */}
+            <button
+              onClick={toggleFullscreen}
+              title={isFullscreen ? "Exit Fullscreen" : "Fullscreen Demo Mode"}
+              className="hidden sm:inline-flex p-2 btn-secondary-clean"
+            >
+              {isFullscreen ? (
+                <Minimize2 className="w-3.5 h-3.5" />
+              ) : (
+                <Maximize2 className="w-3.5 h-3.5" />
+              )}
+            </button>
+
+            {/* Single Clean Sign-In Action in Header when Guest */}
             {!user && (
               <button
                 onClick={() => onOpenAuthModal("login")}
-                className="px-3 py-1.5 btn-secondary-clean text-xs inline-flex items-center gap-1.5"
+                className="px-3.5 py-1.5 btn-secondary-clean text-xs inline-flex items-center gap-1.5"
               >
-                <LogIn className="w-3.5 h-3.5" />
+                <LogIn className="w-3.5 h-3.5 text-cyan-400" />
                 <span>Sign In</span>
-              </button>
-            )}
-
-            {!activeView.startsWith("studio-") && (
-              <button
-                onClick={() => handleSelect("studio-live")}
-                className="px-3 py-1.5 btn-primary-clean text-xs inline-flex items-center gap-1.5"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>New Scan</span>
               </button>
             )}
           </div>
         </header>
 
-        <main className="flex-1 p-4 lg:p-8 max-w-[1400px] w-full mx-auto animate-fade-up">
+        <main className="flex-1 p-4 lg:p-8 max-w-[1380px] w-full mx-auto animate-fade-up">
           {children}
         </main>
       </div>
+
+      <ConnectPhoneModal
+        open={phoneModalOpen}
+        onClose={() => setPhoneModalOpen(false)}
+        systemInfo={systemInfo}
+      />
     </div>
   );
 }

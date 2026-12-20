@@ -11,7 +11,7 @@ import uuid
 
 import cv2
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 import numpy as np
@@ -36,6 +36,7 @@ from app.database import (
     update_scan_pdf_path,
 )
 from app.pdf_generator import GENERATED_REPORTS_DIR, generate_inspection_pdf
+from app.qr_helper import generate_qr_svg
 from app.ssl_helper import ensure_local_https_certificates, get_local_lan_ip
 from src.config import CLASS_NAMES, DEFAULT_SPOILED_THRESHOLD
 from src.inference_engine import TomatoVisionEngine, VideoTrackingSession
@@ -276,6 +277,16 @@ def api_system_info(request: Request):
             "is_https": scheme == "https",
         }
     )
+
+
+@app.get("/api/system/qr.svg")
+def api_mobile_qr_svg(request: Request):
+    """Return a crisp scannable SVG QR code pointing to the local Wi-Fi mobile URL."""
+    scheme = request.url.scheme
+    port = request.url.port or 8000
+    mobile_url = f"{scheme}://{get_local_lan_ip()}:{port}"
+    svg_str = generate_qr_svg(mobile_url)
+    return Response(content=svg_str, media_type="image/svg+xml")
 
 
 @app.get("/api/auth/me")
