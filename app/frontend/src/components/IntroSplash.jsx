@@ -1,16 +1,34 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
+
+// Cut the last 1.0 second off the intro clip before fading into the dashboard
+const TRIM_END_SECONDS = 1.0;
 
 // Clean fullscreen intro splash without any overlaid skip button
 export default function IntroSplash({ onComplete }) {
   const [useFallback, setUseFallback] = useState(false);
   const [fadingOut, setFadingOut] = useState(false);
+  const finishedRef = useRef(false);
 
   const finishSmoothly = () => {
-    if (fadingOut) return;
+    if (finishedRef.current) return;
+    finishedRef.current = true;
     setFadingOut(true);
     setTimeout(() => {
       onComplete();
-    }, 320);
+    }, 300);
+  };
+
+  const handleTimeUpdate = (e) => {
+    const video = e.currentTarget;
+    if (
+      !finishedRef.current &&
+      Number.isFinite(video.duration) &&
+      video.duration > TRIM_END_SECONDS &&
+      video.currentTime >= video.duration - TRIM_END_SECONDS
+    ) {
+      video.pause();
+      finishSmoothly();
+    }
   };
 
   return (
@@ -26,6 +44,7 @@ export default function IntroSplash({ onComplete }) {
             autoPlay
             muted
             playsInline
+            onTimeUpdate={handleTimeUpdate}
             onEnded={finishSmoothly}
             onError={() => setUseFallback(true)}
             className="w-full aspect-video object-contain scale-[1.04] md:scale-100 md:aspect-auto md:w-screen md:h-screen md:object-cover"
