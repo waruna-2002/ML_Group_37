@@ -1,5 +1,5 @@
 import React from "react";
-import { Camera, Download, Film, Image as ImageIcon, Plus, Sparkles } from "lucide-react";
+import { Camera, Download, Film, Image as ImageIcon, Plus } from "lucide-react";
 import {
   Bar,
   BarChart,
@@ -14,8 +14,7 @@ import {
 } from "recharts";
 import { AXIS_COLOR, DOTS, GRID_COLOR, TONES, TOOLTIP_STYLE } from "../theme";
 
-
-// Overview dashboard with colour-coded KPIs and a light empty state
+// Overview dashboard with a 65/35 split scan stage and 2x2 KPI grid
 export default function DashboardView({
   stats,
   history,
@@ -53,125 +52,125 @@ export default function DashboardView({
     { name: "Spoiled", value: safeStats.total_spoiled, color: TONES.spoiled },
   ].filter((d) => d.value > 0);
 
+  const kpiCards = [
+    {
+      label: "Completed Scans",
+      value: safeStats.total_sessions,
+      sub: "Inspection sessions",
+      bar: "bg-muted/40",
+      dot: "bg-muted/60",
+      text: "text-ink",
+    },
+    {
+      label: "Unique Tomatoes",
+      value: safeStats.total_tomatoes,
+      sub: "Unique count",
+      bar: "bg-ink",
+      dot: "bg-ink",
+      text: "text-ink",
+    },
+    {
+      label: "Marketable Yield",
+      value: `${safeStats.marketable_pct}%`,
+      sub: `${safeStats.total_ripe} ready for sale`,
+      bar: "bg-healthy",
+      dot: "bg-healthy",
+      text: "text-healthy",
+    },
+    {
+      label: "Defect Rejects",
+      value: `${safeStats.spoiled_pct}%`,
+      sub: `${safeStats.total_spoiled} spoiled fruit`,
+      bar: "bg-defect",
+      dot: "bg-defect",
+      text: "text-defect dark:text-coral",
+    },
+  ];
+
   return (
     <div className="space-y-6">
-      {/* Single Clean Hero Banner with One Primary CTA (+ Start Scan) */}
-      <div className="surface-card p-6 sm:p-7 relative overflow-hidden flex flex-col sm:flex-row sm:items-center justify-between gap-5">
-        <div
-          className="pointer-events-none absolute -right-20 -top-24 w-72 h-72 rounded-full opacity-35 blur-3xl"
-          style={{ background: "radial-gradient(circle, rgba(217,56,41,0.18) 0%, transparent 70%)" }}
-        />
-        <div className="relative z-10 max-w-xl">
-          <h2 className="text-xl sm:text-2xl font-bold tracking-tight">
-            Tomato Quality &amp; Count Overview
-          </h2>
-          <p className="text-xs sm:text-sm text-muted mt-1">
-            Count tomatoes and grade ripeness across live camera feeds, field videos, or photos with instant A4 PDF reports.
-          </p>
-        </div>
-
-        <button
-          onClick={() => onNavigate("studio-live")}
-          className="relative z-10 px-5 py-3 btn-primary-clean text-sm inline-flex items-center justify-center gap-2 shrink-0"
-        >
-          <Plus className="w-4 h-4 stroke-[2.4]" />
-          <span>Start Scan</span>
-        </button>
-      </div>
-
-      {/* 4 Colour-Coded KPI Cards with Top Accent Indicator Bars */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {[
-          {
-            label: "Completed Scans",
-            value: safeStats.total_sessions,
-            sub: "Inspection sessions",
-            bar: "bg-muted/40",
-            dot: "bg-muted/60",
-            text: "text-ink",
-          },
-          {
-            label: "Unique Tomatoes",
-            value: safeStats.total_tomatoes,
-            sub: "Unique count",
-            bar: "bg-ink",
-            dot: "bg-ink",
-            text: "text-ink",
-          },
-          {
-            label: "Marketable Yield",
-            value: `${safeStats.marketable_pct}%`,
-            sub: `${safeStats.total_ripe} ready for sale`,
-            bar: "bg-healthy",
-            dot: "bg-healthy",
-            text: "text-muted",
-          },
-          {
-            label: "Defect Rejects",
-            value: `${safeStats.spoiled_pct}%`,
-            sub: `${safeStats.total_spoiled} spoiled fruit`,
-            bar: "bg-defect",
-            dot: "bg-defect",
-            text: "text-defect dark:text-coral",
-          },
-        ].map((kpi) => (
-          <div key={kpi.label} className="surface-card-hover p-5 relative overflow-hidden">
-            <div className={`absolute top-0 left-0 right-0 h-[3px] ${kpi.bar}`} />
-            <div className="flex items-center gap-2 text-xs font-medium text-muted">
-              <span className={`w-2 h-2 rounded-full ${kpi.dot}`} />
-              <span>{kpi.label}</span>
+      {/* 2-Column Split: 65% Main Scan Stage + 35% 2x2 KPI Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)] gap-5 items-stretch">
+        {/* Left 65%: Main Scan Stage */}
+        <div className="surface-card p-6 sm:p-8 flex flex-col justify-between gap-6">
+          <div className="space-y-2.5 max-w-xl">
+            <div className="text-[11px] font-medium uppercase tracking-wider text-muted">
+              Inspection Stage
             </div>
-            <div className={`text-3xl font-bold tracking-tight num-mono mt-2.5 ${kpi.text}`}>
-              {kpi.value}
-            </div>
-            <div className="text-[11px] text-muted mt-1">
-              {kpi.sub}
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Conditional Content: Clean Empty State when 0 scans, Rich Charts & Table once data exists */}
-      {!hasData ? (
-        <div className="surface-empty p-10 text-center space-y-4">
-          <div className="w-11 h-11 rounded-2xl bg-sidebar border border-line text-brand flex items-center justify-center mx-auto">
-            <Sparkles className="w-5 h-5" />
-          </div>
-          <div className="max-w-md mx-auto">
-            <h3 className="text-base font-semibold tracking-tight">
-              Run your first scan to unlock trends
-            </h3>
-            <p className="text-xs text-muted mt-1.5 leading-relaxed">
-              Batch ripeness charts, quality ratios, and downloadable PDF summaries will appear here automatically after your first inspection.
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink">
+              Tomato Quality &amp; Count Overview
+            </h2>
+            <p className="text-xs sm:text-sm text-muted leading-relaxed">
+              Count unique tomatoes and grade ripeness across live camera feeds, field videos, or still photos with instant A4 PDF reports.
             </p>
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+
+          <div className="flex flex-wrap items-center gap-2.5">
             <button
               onClick={() => onNavigate("studio-live")}
-              className="px-3.5 py-2 btn-secondary-clean text-xs inline-flex items-center gap-1.5"
+              className="px-5 py-2.5 btn-primary-clean text-sm inline-flex items-center justify-center gap-2"
+            >
+              <Plus className="w-4 h-4 stroke-[2.4]" />
+              <span>Start Scan</span>
+            </button>
+
+            <button
+              onClick={() => onNavigate("studio-live")}
+              className="px-3.5 py-2.5 btn-secondary-clean text-xs inline-flex items-center gap-1.5"
             >
               <Camera className="w-3.5 h-3.5 text-muted" />
               <span>Live Camera</span>
             </button>
+
             <button
               onClick={() => onNavigate("studio-video")}
-              className="px-3.5 py-2 btn-secondary-clean text-xs inline-flex items-center gap-1.5"
+              className="px-3.5 py-2.5 btn-secondary-clean text-xs inline-flex items-center gap-1.5"
             >
               <Film className="w-3.5 h-3.5 text-muted" />
               <span>Video Stream</span>
             </button>
+
             <button
               onClick={() => onNavigate("studio-photo")}
-              className="px-3.5 py-2 btn-secondary-clean text-xs inline-flex items-center gap-1.5"
+              className="px-3.5 py-2.5 btn-secondary-clean text-xs inline-flex items-center gap-1.5"
             >
               <ImageIcon className="w-3.5 h-3.5 text-muted" />
               <span>Still Photo</span>
             </button>
           </div>
+
+          <div className="pt-4 border-t border-line flex flex-wrap items-center justify-between gap-3 text-[11px] text-muted">
+            <span>4 Ripeness Stages &middot; Unique Counting &middot; A4 PDF Export</span>
+            {!hasData && <span>Trends appear below after your first scan</span>}
+          </div>
         </div>
-      ) : (
+
+        {/* Right 35%: Compact 2x2 KPI Grid */}
+        <div className="grid grid-cols-2 gap-4">
+          {kpiCards.map((kpi) => (
+            <div
+              key={kpi.label}
+              className="surface-card-hover p-4 sm:p-5 relative overflow-hidden flex flex-col justify-between"
+            >
+              <div className={`absolute top-0 left-0 right-0 h-[2px] ${kpi.bar}`} />
+              <div className="flex items-center gap-1.5 text-xs font-medium text-muted">
+                <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${kpi.dot}`} />
+                <span className="truncate">{kpi.label}</span>
+              </div>
+              <div className={`text-2xl sm:text-3xl font-bold tracking-tight num-mono mt-3 ${kpi.text}`}>
+                {kpi.value}
+              </div>
+              <div className="text-[11px] text-muted mt-1 truncate">
+                {kpi.sub}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Charts & Recent Inspections Table (only shown once at least one scan exists) */}
+      {hasData && (
         <>
-          {/* Charts Row */}
           <div className="grid lg:grid-cols-12 gap-4">
             <div className="lg:col-span-8 surface-card p-5">
               <div className="mb-4">
@@ -229,9 +228,7 @@ export default function DashboardView({
                           <Cell key={entry.name} fill={entry.color} />
                         ))}
                       </Pie>
-                      <Tooltip
-                        contentStyle={TOOLTIP_STYLE}
-                      />
+                      <Tooltip contentStyle={TOOLTIP_STYLE} />
                     </PieChart>
                   </ResponsiveContainer>
                 ) : (
@@ -260,7 +257,6 @@ export default function DashboardView({
             </div>
           </div>
 
-          {/* Recent Inspections Table */}
           <div className="surface-card p-5">
             <div className="flex items-center justify-between mb-4">
               <div>
