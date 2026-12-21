@@ -14,7 +14,6 @@ import {
   Minimize2,
   Moon,
   QrCode,
-  Scan,
   Sun,
   X,
 } from "lucide-react";
@@ -87,9 +86,11 @@ export default function AppShell({
             onClick={() => handleSelect("dashboard")}
             className="flex items-center gap-2.5 text-left focus:outline-none"
           >
-            <div className="w-8 h-8 rounded-xl bg-brand text-white flex items-center justify-center shrink-0">
-              <Scan className="w-4 h-4" />
-            </div>
+            <img
+              src="/logo.png"
+              alt="TomatoVision"
+              className="w-8 h-8 object-contain shrink-0"
+            />
             {!collapsed && (
               <div>
                 <div className="font-semibold text-sm tracking-tight leading-none">

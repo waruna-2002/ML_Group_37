@@ -119,19 +119,25 @@ def generate_inspection_pdf(
     pdf.add_page()
 
     # 1. Top Header Banner (186mm usable width)
+    logo_path = APP_DIR / "static" / "logo.png"
+    has_logo = logo_path.exists()
+    text_prefix = "              " if has_logo else "  "
+
     pdf.set_fill_color(19, 56, 38)
     pdf.set_text_color(255, 255, 255)
     pdf.set_font("Arial", "B", 14)
-    pdf.cell(186, 9, "  TomatoVision - Quality & Yield Inspection Report", ln=1, fill=True)
+    pdf.cell(186, 9, f"{text_prefix}TomatoVision - Quality & Yield Inspection Report", ln=1, fill=True)
     pdf.set_font("Arial", "", 8.5)
     pdf.set_fill_color(29, 111, 66)
     pdf.cell(
         186,
         5.5,
-        f"  SLTC CCS4340 Machine Learning (ML_Group_37)  |  Session #{session_id}  |  {_clean_latin1(created_at)}",
+        f"{text_prefix}SLTC CCS4340 Machine Learning (ML_Group_37)  |  Session #{session_id}  |  {_clean_latin1(created_at)}",
         ln=1,
         fill=True,
     )
+    if has_logo:
+        pdf.image(str(logo_path), x=14.5, y=13.5, w=11.5, h=11.5)
 
     pdf.set_text_color(24, 36, 29)
     pdf.ln(3.5)

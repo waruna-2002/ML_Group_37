@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { ArrowRight, Lock, Mail, Scan, User, X } from "lucide-react";
+import { ArrowRight, Lock, Mail, User, X } from "lucide-react";
 
 // Sign-in and registration modal
 export default function AuthModal({ open, initialTab = "login", onClose, onSuccess }) {
@@ -59,9 +59,11 @@ export default function AuthModal({ open, initialTab = "login", onClose, onSucce
         </button>
 
         <div className="text-center mb-6">
-          <div className="w-10 h-10 rounded-2xl bg-brand text-white flex items-center justify-center mx-auto mb-3.5">
-            <Scan className="w-5 h-5" />
-          </div>
+          <img
+            src="/logo.png"
+            alt="TomatoVision"
+            className="w-11 h-11 object-contain mx-auto mb-3"
+          />
           <h2 className="text-lg font-semibold tracking-tight">
             {tab === "login" ? "Sign In" : "Create Account"}
           </h2>
