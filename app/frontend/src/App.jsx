@@ -3,46 +3,17 @@ import AppShell from "./components/AppShell";
 import AuthModal from "./components/AuthModal";
 import IntroSplash from "./components/IntroSplash";
 import ReportModal from "./components/ReportModal";
-import DashboardView from "./pages/DashboardView";
 import HistoryView from "./pages/HistoryView";
 import VisionStudioView from "./pages/VisionStudioView";
 
 function resolveWorkspaceView(pathname) {
   if (pathname === "/history") return "history";
-  if (pathname === "/studio" || pathname === "/scanner") return "studio-live";
-  return "dashboard";
+  if (pathname === "/video") return "studio-video";
+  if (pathname === "/photo") return "studio-photo";
+  return "studio-live";
 }
 
-// Compute live KPI summary for ephemeral guest scans run in the current browser tab
-function computeSessionStats(scans) {
-  const total_sessions = scans.length;
-  let total_unripe = 0;
-  let total_ripe = 0;
-  let total_overripe = 0;
-  let total_spoiled = 0;
-
-  scans.forEach((s) => {
-    total_unripe += s.counts?.unripe || 0;
-    total_ripe += s.counts?.ripe || 0;
-    total_overripe += s.counts?.overripe || 0;
-    total_spoiled += s.counts?.spoiled || 0;
-  });
-
-  const total_tomatoes = total_unripe + total_ripe + total_overripe + total_spoiled;
-  const denom = Math.max(total_tomatoes, 1);
-  return {
-    total_sessions,
-    total_tomatoes,
-    total_unripe,
-    total_ripe,
-    total_overripe,
-    total_spoiled,
-    marketable_pct: total_tomatoes > 0 ? Number(((total_ripe / denom) * 100).toFixed(1)) : 0.0,
-    spoiled_pct: total_tomatoes > 0 ? Number(((total_spoiled / denom) * 100).toFixed(1)) : 0.0,
-  };
-}
-
-// Root SPA: Intro animation -> Clean Overview Dashboard -> Vision Studio
+// Root SPA: Intro animation -> Live Camera / Video / Photo / Reports
 export default function App() {
   const [view, setView] = useState(() => resolveWorkspaceView(window.location.pathname));
   const [user, setUser] = useState(null);
@@ -102,13 +73,12 @@ export default function App() {
   const navigate = (nextView) => {
     setView(nextView);
     const urlMap = {
-      dashboard: "/dashboard",
       "studio-live": "/studio",
-      "studio-video": "/studio",
-      "studio-photo": "/studio",
+      "studio-video": "/video",
+      "studio-photo": "/photo",
       history: "/history",
     };
-    const targetUrl = urlMap[nextView] || "/dashboard";
+    const targetUrl = urlMap[nextView] || "/studio";
     if (window.location.pathname !== targetUrl) {
       window.history.pushState({}, "", targetUrl);
     }
@@ -149,11 +119,6 @@ export default function App() {
     [user, dashboard, guestScans]
   );
 
-  const activeStats = useMemo(
-    () => (user ? dashboard?.stats : computeSessionStats(guestScans)),
-    [user, dashboard, guestScans]
-  );
-
   if (!splashDone || !bootReady) {
     return <IntroSplash onComplete={() => setSplashDone(true)} />;
   }
@@ -171,15 +136,6 @@ export default function App() {
         onLogout={handleLogout}
         systemInfo={systemInfo}
       >
-        {view === "dashboard" && (
-          <DashboardView
-            stats={activeStats}
-            history={activeHistory}
-            onNavigate={navigate}
-            onOpenReportModal={(rep) => setModalReport(rep)}
-          />
-        )}
-
         {view.startsWith("studio-") && (
           <VisionStudioView
             mode={studioMode}

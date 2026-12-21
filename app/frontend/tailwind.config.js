@@ -52,6 +52,14 @@ export default {
           "0%": { transform: "scale(0.8)", opacity: "0.75" },
           "100%": { transform: "scale(2.2)", opacity: "0" },
         },
+        vtitleIn: {
+          "0%": { opacity: "0", transform: "translateY(-64px)" },
+          "100%": { opacity: "1", transform: "translateY(0)" },
+        },
+        vtitleOut: {
+          "0%": { opacity: "1", transform: "translateY(0)" },
+          "100%": { opacity: "0", transform: "translateY(64px)" },
+        },
         splashSweep: {
           "0%": { width: "0%" },
           "100%": { width: "100%" },
@@ -68,6 +76,8 @@ export default {
         "pop-in": "popIn 0.26s cubic-bezier(0.16, 1, 0.3, 1) both",
         "scan-sweep": "scanSweep 2.2s ease-in-out infinite",
         "pulse-ring": "pulseRing 1.8s cubic-bezier(0, 0, 0.2, 1) infinite",
+        "vtitle-in": "vtitleIn 0.42s cubic-bezier(0.16, 1, 0.3, 1) both",
+        "vtitle-out": "vtitleOut 0.36s cubic-bezier(0.4, 0, 1, 1) both",
         "splash-sweep": "splashSweep 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards",
         "slow-spin": "slowSpin 10s linear infinite",
       },
