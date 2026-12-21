@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Sign In - TomatoVision{% endblock %}
+
+{% block content %}
+<div class="auth-split">
+  <div class="auth-hero">
+    <div>
+      <h2>Automated Tomato Ripeness Grading &amp; Unique Fruit Counting</h2>
+      <p>Built for farm row walk-throughs and post-harvest sorting stations using YOLOv8, ByteTrack, and Deep CNN transfer learning.</p>
+      <ul class="feature-list">
+        <li><span class="feature-bullet">01</span> 4-Stage Visual Grading: Unripe, Ripe, Overripe, and Spoiled</li>
+        <li><span class="feature-bullet">02</span> ByteTrack Unique IDs prevent recounting across video frames</li>
+        <li><span class="feature-bullet">03</span> Cost-sensitive spoilage threshold &amp; Grad-CAM visual heatmaps</li>
+        <li><span class="feature-bullet">04</span> Single-page A4 PDF quality reports saved to your account</li>
+      </ul>
+    </div>
+    <div style="margin-top: 2rem; font-size: 0.78rem; color: #9fc5af;">
+      SLTC Faculty of Computing | CCS4340 Machine Learning | ML_Group_37
+    </div>
+  </div>
+
+  <div class="auth-form-pane">
+    <h1>Inspector Sign In</h1>
+    <p class="subtitle">Log in to launch camera scans and access saved PDF reports.</p>
+
+    {% if error %}
+    <div class="alert-error">{{ error }}</div>
+    {% endif %}
+
+    <form method="post" action="/login">
+      <div class="form-group">
+        <label for="email">Email Address</label>
+        <input type="email" id="email" name="email" class="form-control" required placeholder="inspector@sltc.ac.lk">
+      </div>
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" class="form-control" required placeholder="Enter your password">
+      </div>
+      <button type="submit" class="btn btn-primary btn-block" style="margin-top: 0.4rem;">Sign In to Studio</button>
+    </form>
+
+    <p style="margin-top: 1.35rem; font-size: 0.87rem; text-align: center; color: #55685d;">
+      First time using TomatoVision?
+      <a href="/register" style="color: #1b6e41; font-weight: 700; text-decoration: none;">Create Account</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

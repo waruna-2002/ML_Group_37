@@ -1,0 +1,138 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Light mode design tokens (white canvas) */
+:root {
+  --bg-page: #ffffff;
+  --bg-sidebar: #f6f7f8;
+  --bg-card: #ffffff;
+  --border-card: #e4e7ec;
+  --text-primary: #101828;
+  --text-secondary: #475467;
+
+  --nav-active-bg: #eaf3ee;
+  --nav-active-text: #2f5e49;
+
+  --accent-primary: #d93829;
+  --accent-primary-hover: #b92b1e;
+  --accent-healthy: #5c8d76;
+  --accent-healthy-hover: #4a7561;
+  --accent-coral: #e07a6b;
+  --accent-defect: #8f241d;
+  --accent-warn: #d99b26;
+
+  /* Same colours as RGB channels so Tailwind can apply opacity */
+  --bg-page-rgb: 255 255 255;
+  --bg-sidebar-rgb: 246 247 248;
+  --bg-card-rgb: 255 255 255;
+  --border-card-rgb: 228 231 236;
+  --text-primary-rgb: 16 24 40;
+  --text-secondary-rgb: 71 84 103;
+  --nav-active-bg-rgb: 234 243 238;
+  --nav-active-text-rgb: 47 94 73;
+  --accent-primary-rgb: 217 56 41;
+  --accent-primary-hover-rgb: 185 43 30;
+  --accent-healthy-rgb: 92 141 118;
+  --accent-healthy-hover-rgb: 74 117 97;
+  --accent-coral-rgb: 224 122 107;
+  --accent-defect-rgb: 143 36 29;
+  --accent-warn-rgb: 217 155 38;
+}
+
+/* Dark mode design tokens (black canvas) */
+.dark {
+  --bg-page: #000000;
+  --bg-sidebar: #090b0d;
+  --bg-card: #111417;
+  --border-card: #1f242a;
+  --text-primary: #f5f7f9;
+  --text-secondary: #9aa4b2;
+
+  --nav-active-bg: #14261e;
+  --nav-active-text: #7cc4a3;
+
+  --accent-primary: #e04335;
+  --accent-primary-hover: #c53427;
+  --accent-healthy: #66a387;
+  --accent-healthy-hover: #578f75;
+  --accent-coral: #e88b7d;
+  --accent-defect: #a82c24;
+  --accent-warn: #e2a83b;
+
+  --bg-page-rgb: 0 0 0;
+  --bg-sidebar-rgb: 9 11 13;
+  --bg-card-rgb: 17 20 23;
+  --border-card-rgb: 31 36 42;
+  --text-primary-rgb: 245 247 249;
+  --text-secondary-rgb: 154 164 178;
+  --nav-active-bg-rgb: 20 38 30;
+  --nav-active-text-rgb: 124 196 163;
+  --accent-primary-rgb: 224 67 53;
+  --accent-primary-hover-rgb: 197 52 39;
+  --accent-healthy-rgb: 102 163 135;
+  --accent-healthy-hover-rgb: 87 143 117;
+  --accent-coral-rgb: 232 139 125;
+  --accent-defect-rgb: 168 44 36;
+  --accent-warn-rgb: 226 168 59;
+}
+
+@layer components {
+  /* White or near-black card with a thin border */
+  .surface-card {
+    @apply bg-card border border-line rounded-2xl shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:shadow-none transition-colors duration-200;
+  }
+
+  /* Card that lifts slightly and brightens its border on hover */
+  .surface-card-hover {
+    @apply surface-card transition-all duration-200 hover:-translate-y-0.5 hover:border-muted/45 hover:shadow-md dark:hover:shadow-[0_8px_24px_rgba(0,0,0,0.45)];
+  }
+
+  /* Recessed inner area for inputs and small controls */
+  .surface-subtle {
+    @apply bg-sidebar border border-line rounded-xl;
+  }
+
+  /* Light empty state box with a dashed outline */
+  .surface-empty {
+    @apply bg-transparent border border-dashed border-line rounded-2xl;
+  }
+
+  /* Tomato red button reserved for starting a scan */
+  .btn-primary-clean {
+    @apply bg-brand hover:bg-brand-hover text-white font-semibold rounded-xl transition-all duration-150 hover:-translate-y-[1px] hover:shadow-lg hover:shadow-brand/25 active:translate-y-0 active:scale-[0.98] disabled:opacity-45;
+  }
+
+  /* Sage green solid button for download and confirm actions */
+  .btn-healthy {
+    @apply bg-healthy hover:bg-healthy-hover text-white font-semibold rounded-xl transition-all duration-150 active:scale-[0.99] disabled:opacity-45;
+  }
+
+  /* Neutral outline button */
+  .btn-secondary-clean {
+    @apply bg-card text-ink border border-line hover:bg-sidebar hover:border-muted/40 font-medium rounded-xl transition-all duration-150;
+  }
+
+  .num-mono {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+body {
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(154, 164, 178, 0.35);
+  border-radius: 999px;
+}

@@ -1,7 +1,9 @@
-# Ignore virtual environments and Python cache files
+# Ignore virtual environments, Node dependencies, and Python cache files
 .venv/
 venv/
 env/
+node_modules/
+app/frontend/node_modules/
 __pycache__/
 *.py[cod]
 *.pyo
@@ -29,8 +31,9 @@ models/*.onnx
 models/*.h5
 !models/.gitkeep
 
-# Ignore temporary uploaded media and OS metadata
+# Ignore temporary uploaded media, local SSL certs, and OS metadata
 app/uploads/
 app/generated_reports/
+app/certs/
 .DS_Store
 Thumbs.db

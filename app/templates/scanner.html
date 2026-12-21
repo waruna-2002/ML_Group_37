@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+{% block title %}Inspection Studio - TomatoVision{% endblock %}
+
+{% block content %}
+<div class="hero-strip" style="padding: 0.85rem 1.25rem;">
+  <div>
+    <strong id="scannerStatusText" style="font-size: 0.92rem;">Ready for inspection.</strong>
+  </div>
+  <span class="engine-pill">
+    <span class="status-dot {% if 'Untrained' in model_status %}preview{% endif %}"></span>
+    {{ model_status }}
+  </span>
+</div>
+
+<div class="scanner-grid">
+  <!-- Left Column: Segmented Mode Switcher, Controls, and Cinema Stage -->
+  <div class="card">
+    <div class="segmented-tabs">
+      <button type="button" id="tabBtn_live" class="tab-btn" onclick="switchScanMode('live')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M23 7l-7 5 7 5V7z"></path>
+          <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+        </svg>
+        Live Camera
+      </button>
+      <button type="button" id="tabBtn_video" class="tab-btn" onclick="switchScanMode('video')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="5 3 19 12 5 21 5 3"></polygon>
+        </svg>
+        Video Upload (Live Play)
+      </button>
+      <button type="button" id="tabBtn_photo" class="tab-btn" onclick="switchScanMode('photo')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+          <circle cx="8.5" cy="8.5" r="1.5"></circle>
+          <polyline points="21 15 16 10 5 21"></polyline>
+        </svg>
+        Photo Upload
+      </button>
+    </div>
+
+    <!-- Shared Controls: Farm vs Harvested + Cost-Sensitive Spoilage Threshold -->
+    <div class="controls-row" style="padding-bottom: 0.9rem; border-bottom: 1px solid #d7e2db; margin-top: 0;">
+      <div style="flex: 1; min-width: 195px;">
+        <label for="environmentSelect" class="field-label">Inspection Environment</label>
+        <select id="environmentSelect" class="form-control">
+          <option value="Farm / On-Vine">Farm / On-Vine Tomato Plants</option>
+          <option value="Harvested Batch">Harvested Tomatoes (Crate / Sorting Table)</option>
+        </select>
+      </div>
+
+      <div style="flex: 1.25; min-width: 230px;">
+        <label for="thresholdSlider" class="field-label">
+          Cost-Sensitive Spoilage Threshold: <strong id="thresholdValue">{{ "%.2f"|format(default_threshold) }}</strong>
+        </label>
+        <input type="range" id="thresholdSlider" min="0.20" max="0.80" step="0.05" value="{{ default_threshold }}" style="width: 100%; accent-color: #1b6e41;">
+      </div>
+    </div>
+
+    <!-- Panel 1: Live Camera Controls + Mobile Phone Wi-Fi Helper -->
+    <div id="panel_live">
+      <div class="controls-row">
+        <div style="flex: 1; min-width: 210px;">
+          <label for="cameraFacingSelect" class="field-label">Camera Lens</label>
+          <select id="cameraFacingSelect" class="form-control">
+            <option value="environment">Mobile Phone Back Camera (Farm View)</option>
+            <option value="user">Laptop Webcam / Front Camera</option>
+          </select>
+        </div>
+        <button type="button" id="btnStartLive" class="btn btn-primary">Start Live Scan</button>
+        <button type="button" id="btnStopLive" class="btn btn-danger" disabled>Stop &amp; Build PDF Report</button>
+      </div>
+
+      {% if mobile_url is defined %}
+      <div class="mobile-helper">
+        <span>
+          <strong>Mobile Back-Camera Access:</strong> Connect phone to same Wi-Fi/Hotspot &amp; open
+          <span class="code-chip">{{ mobile_url }}</span>
+          {% if not is_https %}(start server with <span class="code-chip">--https</span> for phone camera){% endif %}
+        </span>
+        <button type="button" class="btn btn-outline btn-sm" onclick="copyMobileUrl('{{ mobile_url }}')">Copy Link</button>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Panel 2: Uploaded Video Drag & Drop + Live Stream Controls -->
+    <div id="panel_video" class="hidden">
+      <div class="controls-row" style="align-items: stretch;">
+        <div id="videoDropzone" class="dropzone">
+          <div class="dropzone-title" id="videoFileLabel">Click or Drop Recorded Tomato Video Here</div>
+          <div class="dropzone-sub">Supports .mp4, .mov, .avi, .webm (plays live with bounding boxes)</div>
+          <input type="file" id="videoFileInput" accept="video/*" class="hidden">
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 0.5rem; justify-content: center;">
+          <button type="button" id="btnStartVideo" class="btn btn-primary">Play &amp; Count Live</button>
+          <button type="button" id="btnStopVideo" class="btn btn-danger" disabled>Stop &amp; Build PDF</button>
+        </div>
+      </div>
+
+      <div id="videoProgressWrap" class="hidden" style="margin-top: 0.8rem;">
+        <div style="font-size: 0.81rem; font-weight: 600; margin-bottom: 0.25rem;" id="videoProgressLabel">Progress: 0%</div>
+        <div class="progress-track">
+          <div id="videoProgressFill" class="progress-fill" style="background-color: #1b6e41;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Panel 3: Photo Upload Drag & Drop + Grad-CAM Switcher -->
+    <div id="panel_photo" class="hidden">
+      <div class="controls-row" style="align-items: stretch;">
+        <div id="photoDropzone" class="dropzone">
+          <div class="dropzone-title" id="photoFileLabel">Click or Drop Tomato Photo Here</div>
+          <div class="dropzone-sub">Supports .jpg, .png, .webp (farm plant or harvested batch)</div>
+          <input type="file" id="photoFileInput" accept="image/*" class="hidden">
+        </div>
+        <div style="display: flex; align-items: center;">
+          <button type="button" id="btnAnalyzePhoto" class="btn btn-primary" style="height: 100%;">Analyze Photo &amp; Build PDF</button>
+        </div>
+      </div>
+
+      <div id="gradcamToggleRow" class="controls-row hidden">
+        <button type="button" id="btnViewBoxes" class="btn btn-outline btn-sm">Detection Bounding Boxes</button>
+        <button type="button" id="btnViewGradcam" class="btn btn-outline btn-sm">CNN Grad-CAM Visual Focus</button>
+      </div>
+    </div>
+
+    <!-- Cinema Visual Preview Stage -->
+    <div class="preview-stage">
+      <div class="stage-overlay-bar">
+        <span class="stage-badge">
+          <span id="stageRecDot" class="rec-dot"></span>
+          <span id="stageModeLabel">STANDBY</span>
+        </span>
+        <span id="stageFpsBadge" class="stage-badge">Ready</span>
+      </div>
+
+      <div id="previewPlaceholder" class="preview-placeholder">
+        Live annotated camera feed, playing uploaded video frames, or graded tomato photo will display here.
+      </div>
+      <img id="annotatedPreview" class="hidden" alt="Annotated tomato inspection preview">
+      <video id="hiddenCameraVideo" class="hidden" playsinline muted></video>
+      <canvas id="hiddenCaptureCanvas" class="hidden"></canvas>
+    </div>
+  </div>
+
+  <!-- Right Column: Real-Time Count, Offline SVG Donut Chart, and PDF Download -->
+  <div class="card">
+    <h2 style="font-size: 1.08rem; margin-bottom: 0.85rem;">Live Tomato Count &amp; Grading</h2>
+
+    <div class="donut-summary-row">
+      <div>
+        <div style="font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.5px; color: #b7d6c4; font-weight: 700;">
+          Total Unique Tomatoes
+        </div>
+        <div id="countTotal" class="total-count-num">0</div>
+        <div style="font-size: 0.76rem; color: #cde3d6; margin-top: 0.25rem;">Deduplicated via ByteTrack IDs</div>
+      </div>
+
+      <!-- Pure Offline SVG Donut Chart -->
+      <svg class="donut-svg" viewBox="0 0 80 80">
+        <circle cx="40" cy="40" r="32" fill="transparent" stroke="rgba(255,255,255,0.14)" stroke-width="10"></circle>
+        <circle id="donut_unripe" cx="40" cy="40" r="32" fill="transparent" stroke="#2ea043" stroke-width="10" stroke-dasharray="0 201.06"></circle>
+        <circle id="donut_ripe" cx="40" cy="40" r="32" fill="transparent" stroke="#e5532d" stroke-width="10" stroke-dasharray="0 201.06"></circle>
+        <circle id="donut_overripe" cx="40" cy="40" r="32" fill="transparent" stroke="#d97706" stroke-width="10" stroke-dasharray="0 201.06"></circle>
+        <circle id="donut_spoiled" cx="40" cy="40" r="32" fill="transparent" stroke="#a855f7" stroke-width="10" stroke-dasharray="0 201.06"></circle>
+      </svg>
+    </div>
+
+    <div class="cat-row">
+      <div class="cat-header">
+        <span><span class="badge badge-unripe">Unripe</span> Not Ready</span>
+        <span id="count_unripe">0 (0.0%)</span>
+      </div>
+      <div class="progress-track"><div id="bar_unripe" class="progress-fill fill-unripe"></div></div>
+    </div>
+
+    <div class="cat-row">
+      <div class="cat-header">
+        <span><span class="badge badge-ripe">Ripe</span> Market Ready</span>
+        <span id="count_ripe">0 (0.0%)</span>
+      </div>
+      <div class="progress-track"><div id="bar_ripe" class="progress-fill fill-ripe"></div></div>
+    </div>
+
+    <div class="cat-row">
+      <div class="cat-header">
+        <span><span class="badge badge-overripe">Overripe</span> Urgent Use</span>
+        <span id="count_overripe">0 (0.0%)</span>
+      </div>
+      <div class="progress-track"><div id="bar_overripe" class="progress-fill fill-overripe"></div></div>
+    </div>
+
+    <div class="cat-row">
+      <div class="cat-header">
+        <span><span class="badge badge-spoiled">Spoiled</span> Quality Reject</span>
+        <span id="count_spoiled">0 (0.0%)</span>
+      </div>
+      <div class="progress-track"><div id="bar_spoiled" class="progress-fill fill-spoiled"></div></div>
+    </div>
+
+    <!-- Single-Page A4 PDF Report Download Banner -->
+    <div id="reportReadyBox" class="report-ready-box hidden">
+      <h4>Single-Page PDF Report Ready</h4>
+      <p id="reportSummaryText" style="font-size: 0.84rem; color: #1f472f; margin-bottom: 0.75rem;"></p>
+      <a id="downloadPdfLink" href="#" class="btn btn-primary btn-block">Download A4 PDF Report</a>
+    </div>
+
+    <div style="margin-top: 1.15rem; padding-top: 0.85rem; border-top: 1px solid #d7e2db; font-size: 0.79rem; color: #55685d;">
+      <strong>Scanning Guideline:</strong> Move the camera steadily in one direction along plant rows or crates. Multi-frame confidence voting locks each fruit's clearest view.
+    </div>
+  </div>
+</div>
+
+<script>
+  window.INITIAL_SCAN_MODE = "{{ initial_mode }}";
+</script>
+<script src="/static/scanner.js"></script>
+{% endblock %}
