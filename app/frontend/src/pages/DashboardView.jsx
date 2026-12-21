@@ -13,6 +13,7 @@ import {
   YAxis,
 } from "recharts";
 import { AXIS_COLOR, DOTS, GRID_COLOR, TONES, TOOLTIP_STYLE } from "../theme";
+import AnimatedNumber from "../components/AnimatedNumber";
 
 // Overview dashboard with a 65/35 split scan stage and 2x2 KPI grid
 export default function DashboardView({
@@ -55,7 +56,9 @@ export default function DashboardView({
   const kpiCards = [
     {
       label: "Completed Scans",
-      value: safeStats.total_sessions,
+      num: safeStats.total_sessions,
+      decimals: 0,
+      suffix: "",
       sub: "Inspection sessions",
       bar: "bg-muted/40",
       dot: "bg-muted/60",
@@ -63,7 +66,9 @@ export default function DashboardView({
     },
     {
       label: "Unique Tomatoes",
-      value: safeStats.total_tomatoes,
+      num: safeStats.total_tomatoes,
+      decimals: 0,
+      suffix: "",
       sub: "Unique count",
       bar: "bg-ink",
       dot: "bg-ink",
@@ -71,7 +76,9 @@ export default function DashboardView({
     },
     {
       label: "Marketable Yield",
-      value: `${safeStats.marketable_pct}%`,
+      num: safeStats.marketable_pct,
+      decimals: 0,
+      suffix: "%",
       sub: `${safeStats.total_ripe} ready for sale`,
       bar: "bg-healthy",
       dot: "bg-healthy",
@@ -79,7 +86,9 @@ export default function DashboardView({
     },
     {
       label: "Defect Rejects",
-      value: `${safeStats.spoiled_pct}%`,
+      num: safeStats.spoiled_pct,
+      decimals: 0,
+      suffix: "%",
       sub: `${safeStats.total_spoiled} spoiled fruit`,
       bar: "bg-defect",
       dot: "bg-defect",
@@ -92,10 +101,17 @@ export default function DashboardView({
       {/* 2-Column Split: 65% Main Scan Stage + 35% 2x2 KPI Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)] gap-5 items-stretch">
         {/* Left 65%: Main Scan Stage */}
-        <div className="surface-card p-6 sm:p-8 flex flex-col justify-between gap-6">
+        <div
+          className="surface-card p-6 sm:p-8 flex flex-col justify-between gap-6 animate-card-in"
+          style={{ animationDelay: "0ms" }}
+        >
           <div className="space-y-2.5 max-w-xl">
-            <div className="text-[11px] font-medium uppercase tracking-wider text-muted">
-              Inspection Stage
+            <div className="inline-flex items-center gap-2 text-[11px] font-medium uppercase tracking-wider text-muted">
+              <span className="relative flex w-2 h-2">
+                <span className="absolute inset-0 rounded-full bg-healthy animate-pulse-ring" />
+                <span className="relative rounded-full w-2 h-2 bg-healthy" />
+              </span>
+              <span>Inspection Stage</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink">
               Tomato Quality &amp; Count Overview
@@ -147,10 +163,11 @@ export default function DashboardView({
 
         {/* Right 35%: Compact 2x2 KPI Grid */}
         <div className="grid grid-cols-2 gap-4">
-          {kpiCards.map((kpi) => (
+          {kpiCards.map((kpi, idx) => (
             <div
               key={kpi.label}
-              className="surface-card-hover p-4 sm:p-5 relative overflow-hidden flex flex-col justify-between"
+              className="surface-card-hover p-4 sm:p-5 relative overflow-hidden flex flex-col justify-between animate-card-in"
+              style={{ animationDelay: `${(idx + 1) * 70}ms` }}
             >
               <div className={`absolute top-0 left-0 right-0 h-[2px] ${kpi.bar}`} />
               <div className="flex items-center gap-1.5 text-xs font-medium text-muted">
@@ -158,7 +175,7 @@ export default function DashboardView({
                 <span className="truncate">{kpi.label}</span>
               </div>
               <div className={`text-2xl sm:text-3xl font-bold tracking-tight num-mono mt-3 ${kpi.text}`}>
-                {kpi.value}
+                <AnimatedNumber value={kpi.num} decimals={kpi.decimals} suffix={kpi.suffix} />
               </div>
               <div className="text-[11px] text-muted mt-1 truncate">
                 {kpi.sub}

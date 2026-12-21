@@ -236,7 +236,10 @@ export default function AppShell({
           </div>
         </header>
 
-        <main className="flex-1 p-4 lg:p-8 max-w-[1380px] w-full mx-auto animate-fade-up">
+        <main
+          key={activeView}
+          className="flex-1 p-4 lg:p-8 max-w-[1380px] w-full mx-auto animate-fade-up"
+        >
           {children}
         </main>
       </div>

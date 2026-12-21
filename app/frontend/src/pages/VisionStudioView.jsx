@@ -23,6 +23,7 @@ import {
   YAxis,
 } from "recharts";
 import { AXIS_COLOR, DOTS, TONES, TOOLTIP_STYLE } from "../theme";
+import AnimatedNumber from "../components/AnimatedNumber";
 
 
 // Vision Studio for live camera, video, and photo scans
@@ -573,6 +574,9 @@ export default function VisionStudioView({
 
           {/* Cinema Viewport */}
           <div className="relative rounded-xl overflow-hidden bg-black border border-line min-h-[390px] sm:min-h-[450px] flex items-center justify-center">
+            {(isTrackingLive || isVideoStreaming || isPhotoLoading) && (
+              <div className="pointer-events-none absolute inset-x-0 z-10 h-[2px] bg-gradient-to-r from-transparent via-brand to-transparent shadow-[0_0_12px_rgba(224,67,53,0.75)] animate-scan-sweep" />
+            )}
             <div className="absolute top-3 left-3 right-3 z-10 flex items-center justify-between pointer-events-none">
               <div className="px-2.5 py-1 rounded-full bg-black/70 backdrop-blur-md border border-white/10 text-[11px] font-medium text-white flex items-center gap-1.5">
                 <span
@@ -667,7 +671,7 @@ export default function VisionStudioView({
               {recentCrops.map((crop) => (
                 <div
                   key={`${crop.track_id}-${crop.class_name}`}
-                  className="shrink-0 w-20 p-1.5 surface-subtle text-center"
+                  className="shrink-0 w-20 p-1.5 surface-subtle text-center animate-pop-in"
                 >
                   {crop.thumb_jpeg && (
                     <img
@@ -700,7 +704,7 @@ export default function VisionStudioView({
                 Unique Tomatoes
               </div>
               <div className="text-4xl font-bold tracking-tight num-mono text-ink mt-1">
-                {totalCount}
+                <AnimatedNumber value={totalCount} duration={260} />
               </div>
               <div className="text-[11px] text-muted mt-1">
                 Unique count

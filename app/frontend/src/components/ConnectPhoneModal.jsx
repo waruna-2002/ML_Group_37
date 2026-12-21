@@ -25,7 +25,7 @@ export default function ConnectPhoneModal({ open, onClose, systemInfo }) {
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-sm surface-card p-6 relative animate-fade-up"
+        className="w-full max-w-sm surface-card p-6 relative animate-modal-in"
       >
         <button
           onClick={onClose}

@@ -33,7 +33,7 @@ export default function ReportModal({ report, onClose, onOpenAuthModal }) {
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-3xl max-h-[90vh] overflow-y-auto surface-card p-6 sm:p-7 relative animate-fade-up"
+        className="w-full max-w-3xl max-h-[90vh] overflow-y-auto surface-card p-6 sm:p-7 relative animate-modal-in"
       >
         <div className="flex items-start justify-between gap-4 pb-5 border-b border-line">
           <div>

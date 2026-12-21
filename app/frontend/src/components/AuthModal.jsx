@@ -49,7 +49,7 @@ export default function AuthModal({ open, initialTab = "login", onClose, onSucce
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[390px] surface-card p-7 relative animate-fade-up"
+        className="w-full max-w-[390px] surface-card p-7 relative animate-modal-in"
       >
         <button
           onClick={onClose}

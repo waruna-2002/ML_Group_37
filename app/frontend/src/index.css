@@ -83,9 +83,9 @@
     @apply bg-card border border-line rounded-2xl shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:shadow-none transition-colors duration-200;
   }
 
-  /* Card that darkens its border on hover */
+  /* Card that lifts slightly and brightens its border on hover */
   .surface-card-hover {
-    @apply surface-card hover:border-muted/40;
+    @apply surface-card transition-all duration-200 hover:-translate-y-0.5 hover:border-muted/45 hover:shadow-md dark:hover:shadow-[0_8px_24px_rgba(0,0,0,0.45)];
   }
 
   /* Recessed inner area for inputs and small controls */
@@ -100,7 +100,7 @@
 
   /* Tomato red button reserved for starting a scan */
   .btn-primary-clean {
-    @apply bg-brand hover:bg-brand-hover text-white font-semibold rounded-xl transition-all duration-150 active:scale-[0.99] disabled:opacity-45;
+    @apply bg-brand hover:bg-brand-hover text-white font-semibold rounded-xl transition-all duration-150 hover:-translate-y-[1px] hover:shadow-lg hover:shadow-brand/25 active:translate-y-0 active:scale-[0.98] disabled:opacity-45;
   }
 
   /* Sage green solid button for download and confirm actions */

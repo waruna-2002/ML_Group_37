@@ -27,8 +27,30 @@ export default {
       },
       keyframes: {
         fadeUp: {
-          "0%": { opacity: "0", transform: "translateY(10px) scale(0.99)" },
+          "0%": { opacity: "0", transform: "translateY(10px)" },
+          "100%": { opacity: "1", transform: "translateY(0)" },
+        },
+        cardIn: {
+          "0%": { opacity: "0", transform: "translateY(14px) scale(0.985)" },
           "100%": { opacity: "1", transform: "translateY(0) scale(1)" },
+        },
+        modalIn: {
+          "0%": { opacity: "0", transform: "translateY(8px) scale(0.96)" },
+          "100%": { opacity: "1", transform: "translateY(0) scale(1)" },
+        },
+        popIn: {
+          "0%": { opacity: "0", transform: "scale(0.88)" },
+          "100%": { opacity: "1", transform: "scale(1)" },
+        },
+        scanSweep: {
+          "0%": { top: "4%", opacity: "0" },
+          "12%": { opacity: "0.9" },
+          "88%": { opacity: "0.9" },
+          "100%": { top: "94%", opacity: "0" },
+        },
+        pulseRing: {
+          "0%": { transform: "scale(0.8)", opacity: "0.75" },
+          "100%": { transform: "scale(2.2)", opacity: "0" },
         },
         splashSweep: {
           "0%": { width: "0%" },
@@ -40,7 +62,12 @@ export default {
         },
       },
       animation: {
-        "fade-up": "fadeUp 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards",
+        "fade-up": "fadeUp 0.34s cubic-bezier(0.16, 1, 0.3, 1) both",
+        "card-in": "cardIn 0.44s cubic-bezier(0.16, 1, 0.3, 1) both",
+        "modal-in": "modalIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) both",
+        "pop-in": "popIn 0.26s cubic-bezier(0.16, 1, 0.3, 1) both",
+        "scan-sweep": "scanSweep 2.2s ease-in-out infinite",
+        "pulse-ring": "pulseRing 1.8s cubic-bezier(0, 0, 0.2, 1) infinite",
         "splash-sweep": "splashSweep 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards",
         "slow-spin": "slowSpin 10s linear infinite",
       },
