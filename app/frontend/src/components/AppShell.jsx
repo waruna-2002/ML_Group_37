@@ -63,7 +63,7 @@ export default function AppShell({
     if (exitTimerRef.current) clearTimeout(exitTimerRef.current);
     exitTimerRef.current = setTimeout(() => {
       setTitleState((prev) => ({ ...prev, outgoing: null }));
-    }, 420);
+    }, 750);
 
     return () => {
       if (exitTimerRef.current) clearTimeout(exitTimerRef.current);
@@ -88,8 +88,6 @@ export default function AppShell({
     onNavigate(id);
     setMobileOpen(false);
   };
-
-  const isTrained = Boolean(systemInfo?.is_trained);
 
   return (
     <div className="min-h-screen flex bg-page text-ink">
@@ -224,14 +222,6 @@ export default function AppShell({
           </div>
 
           <div className="flex items-center gap-2.5">
-            {/* Single model status pill */}
-            <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-sidebar border border-line text-[11px] font-medium text-ink">
-              <span
-                className={`w-2 h-2 rounded-full ${isTrained ? "bg-healthy" : "bg-warn"}`}
-              />
-              <span>{isTrained ? "AI Model Active" : "Demo Preview"}</span>
-            </div>
-
             {/* Presentation fullscreen toggle */}
             <button
               onClick={toggleFullscreen}
@@ -265,44 +255,51 @@ export default function AppShell({
         </main>
       </div>
 
-      {/* Right Vertical Active Page Title Rail with Top-to-Bottom Swap Animation */}
+      {/* Right Floating Vertical Active Page Title with Per-Letter Top-to-Bottom Drop */}
       <aside
         aria-hidden="true"
-        className="hidden lg:flex sticky top-0 h-screen w-12 shrink-0 border-l border-line bg-sidebar/60 flex-col items-center justify-center relative overflow-hidden select-none"
+        className="hidden lg:flex sticky top-0 h-screen w-16 xl:w-20 shrink-0 items-center justify-center relative overflow-hidden select-none pointer-events-none"
       >
-        <div className="w-[1px] h-12 bg-line mb-6 shrink-0" />
-
-        <div className="relative flex-1 w-full flex items-center justify-center overflow-hidden">
-          {titleState.outgoing && (
-            <div
-              key={`out-${titleState.seq}`}
-              className="absolute inset-0 flex items-center justify-center animate-vtitle-out"
-            >
-              <span
-                className="text-[11px] font-semibold uppercase tracking-[0.34em] text-muted whitespace-nowrap"
-                style={{ writingMode: "vertical-rl" }}
-              >
-                {titleState.outgoing}
-              </span>
-            </div>
-          )}
-
+        {titleState.outgoing && (
           <div
-            key={`in-${titleState.seq}`}
-            className="absolute inset-0 flex items-center justify-center animate-vtitle-in"
+            key={`out-${titleState.seq}`}
+            className="absolute inset-0 flex items-center justify-center"
           >
             <span
-              className="text-[11px] font-semibold uppercase tracking-[0.34em] text-ink whitespace-nowrap"
+              className="text-2xl xl:text-3xl font-bold uppercase tracking-[0.24em] text-muted/60 whitespace-nowrap"
               style={{ writingMode: "vertical-rl" }}
             >
-              {titleState.current}
+              {Array.from(titleState.outgoing).map((ch, idx) => (
+                <span
+                  key={`o-${idx}`}
+                  className="inline-block animate-vtitle-out"
+                  style={{ animationDelay: `${idx * 20}ms` }}
+                >
+                  {ch === " " ? "\u00A0" : ch}
+                </span>
+              ))}
             </span>
           </div>
-        </div>
+        )}
 
-        <div className="mt-6 flex flex-col items-center gap-3 shrink-0">
-          <span className="w-1.5 h-1.5 rounded-full bg-brand" />
-          <div className="w-[1px] h-12 bg-line" />
+        <div
+          key={`in-${titleState.seq}`}
+          className="absolute inset-0 flex items-center justify-center"
+        >
+          <span
+            className="text-2xl xl:text-3xl font-bold uppercase tracking-[0.24em] text-ink/90 whitespace-nowrap"
+            style={{ writingMode: "vertical-rl" }}
+          >
+            {Array.from(titleState.current).map((ch, idx) => (
+              <span
+                key={`i-${idx}`}
+                className="inline-block animate-vtitle-in"
+                style={{ animationDelay: `${idx * 28}ms` }}
+              >
+                {ch === " " ? "\u00A0" : ch}
+              </span>
+            ))}
+          </span>
         </div>
       </aside>
 

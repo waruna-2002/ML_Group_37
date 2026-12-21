@@ -12,17 +12,12 @@ import {
   Video,
 } from "lucide-react";
 import {
-  Area,
-  AreaChart,
   Cell,
   Pie,
   PieChart,
   ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
 } from "recharts";
-import { AXIS_COLOR, DOTS, TONES, TOOLTIP_STYLE } from "../theme";
+import { DOTS, TONES } from "../theme";
 import AnimatedNumber from "../components/AnimatedNumber";
 
 
@@ -47,8 +42,6 @@ export default function VisionStudioView({
   const [photoViewMode, setPhotoViewMode] = useState("boxes");
   const [counts, setCounts] = useState({ unripe: 0, ripe: 0, overripe: 0, spoiled: 0 });
   const [totalCount, setTotalCount] = useState(0);
-  const [recentCrops, setRecentCrops] = useState([]);
-  const [timeline, setTimeline] = useState([]);
   const [fpsText, setFpsText] = useState("Ready");
   const [videoProgress, setVideoProgress] = useState(0);
   const [latestReport, setLatestReport] = useState(null);
@@ -63,7 +56,6 @@ export default function VisionStudioView({
   const trackingActiveRef = useRef(false);
   const thresholdRef = useRef(threshold);
   const lastFrameTimeRef = useRef(0);
-  const stepCounterRef = useRef(0);
   const eventSourceRef = useRef(null);
   const videoJobIdRef = useRef(null);
 
@@ -81,18 +73,9 @@ export default function VisionStudioView({
   const resetMetrics = () => {
     setCounts({ unripe: 0, ripe: 0, overripe: 0, spoiled: 0 });
     setTotalCount(0);
-    setRecentCrops([]);
-    setTimeline([]);
     setAnnotatedB64("");
     setGradcamB64("");
     setLatestReport(null);
-    stepCounterRef.current = 0;
-  };
-
-  const pushTimelinePoint = (newTotal) => {
-    stepCounterRef.current += 1;
-    const step = stepCounterRef.current;
-    setTimeline((prev) => [...prev, { t: `${step}`, Total: newTotal }].slice(-30));
   };
 
   // Mode 1: Live Camera Preview & Real-Time Counting
@@ -205,8 +188,6 @@ export default function VisionStudioView({
             setAnnotatedB64(payload.annotated_jpeg);
             setCounts(payload.counts);
             setTotalCount(payload.total_count);
-            if (payload.recent_crops) setRecentCrops(payload.recent_crops);
-            pushTimelinePoint(payload.total_count);
             setFpsText(`${fps} FPS`);
           }
         } catch (_err) {
@@ -278,8 +259,6 @@ export default function VisionStudioView({
         setCounts(msg.counts);
         setTotalCount(msg.total_count);
         setVideoProgress(msg.progress);
-        if (msg.recent_crops) setRecentCrops(msg.recent_crops);
-        pushTimelinePoint(msg.total_count);
         setFpsText(`${msg.progress}%`);
       } else if (msg.type === "complete") {
         es.close();
@@ -334,10 +313,8 @@ export default function VisionStudioView({
     const data = await res.json();
     setAnnotatedB64(data.annotated_jpeg);
     setGradcamB64(data.gradcam_jpeg || "");
-    if (data.recent_crops) setRecentCrops(data.recent_crops);
     setCounts(data.report.counts);
     setTotalCount(data.report.total_count);
-    pushTimelinePoint(data.report.total_count);
     setLatestReport(data.report);
     setFpsText(`Report #${data.report.session_id}`);
     onReportGenerated(data.report);
@@ -656,42 +633,6 @@ export default function VisionStudioView({
             )}
           </div>
         </div>
-
-        {/* Detected Tomato Thumbnails Strip */}
-        {recentCrops.length > 0 && (
-          <div className="surface-card p-4">
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-semibold">Detected Tomatoes</span>
-              <span className="text-[11px] text-muted num-mono">
-                Latest {recentCrops.length}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2.5 overflow-x-auto pb-1">
-              {recentCrops.map((crop) => (
-                <div
-                  key={`${crop.track_id}-${crop.class_name}`}
-                  className="shrink-0 w-20 p-1.5 surface-subtle text-center animate-pop-in"
-                >
-                  {crop.thumb_jpeg && (
-                    <img
-                      src={`data:image/jpeg;base64,${crop.thumb_jpeg}`}
-                      alt={`#${crop.track_id}`}
-                      className="w-14 h-14 mx-auto rounded-lg object-cover mb-1"
-                    />
-                  )}
-                  <div className="text-[10px] font-mono text-muted">
-                    #{crop.track_id}
-                  </div>
-                  <div className="flex items-center justify-center gap-1 text-[10px] font-medium capitalize truncate">
-                    <span className={`w-1.5 h-1.5 rounded-full ${DOTS[crop.class_name] || "bg-muted"}`} />
-                    <span>{crop.class_name}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
       </div>
 
       {/* Right 4 Columns: Live Count & Ripeness Panel */}
@@ -788,53 +729,6 @@ export default function VisionStudioView({
               </a>
             </div>
           )}
-        </div>
-
-        {/* Live Count Trend Sparkline */}
-        <div className="surface-card p-5">
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-semibold">Live Count Trend</span>
-            <span className="text-[11px] text-muted num-mono">Per frame</span>
-          </div>
-
-          <div className="h-36">
-            {timeline.length > 0 ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={timeline}>
-                  <defs>
-                    <linearGradient id="countCurve" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#5C8D76" stopOpacity={0.36} />
-                      <stop offset="95%" stopColor="#5C8D76" stopOpacity={0.0} />
-                    </linearGradient>
-                  </defs>
-                  <XAxis dataKey="t" hide />
-                  <YAxis
-                    stroke={AXIS_COLOR}
-                    fontSize={10}
-                    allowDecimals={false}
-                    tickLine={false}
-                    axisLine={false}
-                    width={24}
-                  />
-                  <Tooltip
-                    contentStyle={TOOLTIP_STYLE}
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="Total"
-                    stroke="#5C8D76"
-                    strokeWidth={2}
-                    fill="url(#countCurve)"
-                    isAnimationActive={false}
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="h-full flex items-center justify-center text-xs text-muted">
-                Start a scan to view live count progress
-              </div>
-            )}
-          </div>
         </div>
       </div>
     </div>
