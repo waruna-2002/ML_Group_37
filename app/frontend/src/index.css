@@ -2,36 +2,115 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Midnight Fern role-based design system (60 base, 30 surface, 10 accent) */
+/* Light mode design tokens (white canvas) */
+:root {
+  --bg-page: #ffffff;
+  --bg-sidebar: #f6f7f8;
+  --bg-card: #ffffff;
+  --border-card: #e4e7ec;
+  --text-primary: #101828;
+  --text-secondary: #475467;
+
+  --nav-active-bg: #eaf3ee;
+  --nav-active-text: #2f5e49;
+
+  --accent-primary: #d93829;
+  --accent-primary-hover: #b92b1e;
+  --accent-healthy: #5c8d76;
+  --accent-healthy-hover: #4a7561;
+  --accent-coral: #e07a6b;
+  --accent-defect: #8f241d;
+  --accent-warn: #d99b26;
+
+  /* Same colours as RGB channels so Tailwind can apply opacity */
+  --bg-page-rgb: 255 255 255;
+  --bg-sidebar-rgb: 246 247 248;
+  --bg-card-rgb: 255 255 255;
+  --border-card-rgb: 228 231 236;
+  --text-primary-rgb: 16 24 40;
+  --text-secondary-rgb: 71 84 103;
+  --nav-active-bg-rgb: 234 243 238;
+  --nav-active-text-rgb: 47 94 73;
+  --accent-primary-rgb: 217 56 41;
+  --accent-primary-hover-rgb: 185 43 30;
+  --accent-healthy-rgb: 92 141 118;
+  --accent-healthy-hover-rgb: 74 117 97;
+  --accent-coral-rgb: 224 122 107;
+  --accent-defect-rgb: 143 36 29;
+  --accent-warn-rgb: 217 155 38;
+}
+
+/* Dark mode design tokens (black canvas) */
+.dark {
+  --bg-page: #000000;
+  --bg-sidebar: #090b0d;
+  --bg-card: #111417;
+  --border-card: #1f242a;
+  --text-primary: #f5f7f9;
+  --text-secondary: #9aa4b2;
+
+  --nav-active-bg: #14261e;
+  --nav-active-text: #7cc4a3;
+
+  --accent-primary: #e04335;
+  --accent-primary-hover: #c53427;
+  --accent-healthy: #66a387;
+  --accent-healthy-hover: #578f75;
+  --accent-coral: #e88b7d;
+  --accent-defect: #a82c24;
+  --accent-warn: #e2a83b;
+
+  --bg-page-rgb: 0 0 0;
+  --bg-sidebar-rgb: 9 11 13;
+  --bg-card-rgb: 17 20 23;
+  --border-card-rgb: 31 36 42;
+  --text-primary-rgb: 245 247 249;
+  --text-secondary-rgb: 154 164 178;
+  --nav-active-bg-rgb: 20 38 30;
+  --nav-active-text-rgb: 124 196 163;
+  --accent-primary-rgb: 224 67 53;
+  --accent-primary-hover-rgb: 197 52 39;
+  --accent-healthy-rgb: 102 163 135;
+  --accent-healthy-hover-rgb: 87 143 117;
+  --accent-coral-rgb: 232 139 125;
+  --accent-defect-rgb: 168 44 36;
+  --accent-warn-rgb: 226 168 59;
+}
+
 @layer components {
-  /* Raised card surface with a thin hairline border */
+  /* White or near-black card with a thin border */
   .surface-card {
-    @apply bg-white border border-fern-400/40 rounded-2xl shadow-sm dark:bg-fern-850 dark:border-fern-400/[0.14] dark:shadow-[0_1px_0_rgba(220,235,230,0.04)_inset,0_10px_30px_rgba(0,0,0,0.35)] transition-colors duration-200;
+    @apply bg-card border border-line rounded-2xl shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:shadow-none transition-colors duration-200;
   }
 
-  /* Card that lights its border on hover */
+  /* Card that darkens its border on hover */
   .surface-card-hover {
-    @apply surface-card hover:border-fern-600/60 dark:hover:border-fern-400/30;
+    @apply surface-card hover:border-muted/40;
   }
 
-  /* Recessed inner control area inside a card */
+  /* Recessed inner area for inputs and small controls */
   .surface-subtle {
-    @apply bg-fern-50 border border-fern-400/35 rounded-xl dark:bg-fern-950/60 dark:border-fern-400/[0.12];
+    @apply bg-sidebar border border-line rounded-xl;
   }
 
-  /* Low-weight empty state box with a dashed outline */
+  /* Light empty state box with a dashed outline */
   .surface-empty {
-    @apply bg-transparent border border-dashed border-fern-400/50 rounded-2xl dark:bg-fern-850/30 dark:border-fern-400/20;
+    @apply bg-transparent border border-dashed border-line rounded-2xl;
   }
 
-  /* Main call to action in seafoam accent */
+  /* Tomato red button reserved for starting a scan */
   .btn-primary-clean {
-    @apply bg-fern-800 text-fern-100 hover:bg-fern-900 dark:bg-fern-400 dark:text-fern-950 dark:hover:bg-fern-100 font-semibold rounded-xl transition-all duration-150 active:scale-[0.99] disabled:opacity-45;
+    @apply bg-brand hover:bg-brand-hover text-white font-semibold rounded-xl transition-all duration-150 active:scale-[0.99] disabled:opacity-45;
   }
 
-  /* Quiet outline button */
+  /* Sage green solid button for download and confirm actions */
+  .btn-healthy {
+    @apply bg-healthy hover:bg-healthy-hover text-white font-semibold rounded-xl transition-all duration-150 active:scale-[0.99] disabled:opacity-45;
+  }
+
+  /* Neutral outline button */
   .btn-secondary-clean {
-    @apply bg-white text-fern-900 hover:bg-fern-50 border border-fern-400/45 dark:bg-transparent dark:text-fern-100 dark:hover:bg-fern-800/60 dark:border-fern-400/20 dark:hover:border-fern-400/35 font-medium rounded-xl transition-all duration-150;
+    @apply bg-card text-ink border border-line hover:bg-sidebar hover:border-muted/40 font-medium rounded-xl transition-all duration-150;
   }
 
   .num-mono {
@@ -39,9 +118,9 @@
   }
 }
 
-/* Flat page base colour in dark mode */
-html.dark body {
-  background-color: #0A1412;
+body {
+  background-color: var(--bg-page);
+  color: var(--text-primary);
 }
 
 ::-webkit-scrollbar {
@@ -54,6 +133,6 @@ html.dark body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(143, 184, 174, 0.28);
+  background: rgba(154, 164, 178, 0.35);
   border-radius: 999px;
 }

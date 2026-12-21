@@ -1,22 +1,29 @@
 /** @type {import('tailwindcss').Config} */
+
+// Map a CSS variable holding RGB channels to a colour that supports opacity
+const token = (name) => `rgb(var(--${name}-rgb) / <alpha-value>)`;
+
 export default {
   darkMode: "class",
   content: ["./index.html", "./src/**/*.{js,jsx}"],
   theme: {
     extend: {
       colors: {
-        fern: {
-          950: "#0A1412",
-          900: "#17322E",
-          850: "#132623",
-          800: "#27524B",
-          600: "#4D7B73",
-          400: "#8FB8AE",
-          100: "#DCEBE6",
-          50: "#EFF6F3",
-        },
-        tomato: "#E05A47",
-        harvest: "#D99B26",
+        page: token("bg-page"),
+        sidebar: token("bg-sidebar"),
+        card: token("bg-card"),
+        line: token("border-card"),
+        ink: token("text-primary"),
+        muted: token("text-secondary"),
+        navbg: token("nav-active-bg"),
+        navtext: token("nav-active-text"),
+        brand: token("accent-primary"),
+        "brand-hover": token("accent-primary-hover"),
+        healthy: token("accent-healthy"),
+        "healthy-hover": token("accent-healthy-hover"),
+        coral: token("accent-coral"),
+        defect: token("accent-defect"),
+        warn: token("accent-warn"),
       },
       keyframes: {
         fadeUp: {

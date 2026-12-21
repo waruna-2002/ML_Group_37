@@ -12,15 +12,10 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { AXIS_COLOR, DOTS, GRID_COLOR, TONES, TOOLTIP_STYLE } from "../theme";
 
-const TONES = {
-  unripe: "#4D7B73",
-  ripe: "#8FB8AE",
-  overripe: "#D99B26",
-  spoiled: "#E05A47",
-};
 
-// Simplified Midnight Fern Overview Dashboard with colour-coded KPIs and zero empty-chart clutter
+// Overview dashboard with colour-coded KPIs and a light empty state
 export default function DashboardView({
   stats,
   history,
@@ -64,13 +59,13 @@ export default function DashboardView({
       <div className="surface-card p-6 sm:p-7 relative overflow-hidden flex flex-col sm:flex-row sm:items-center justify-between gap-5">
         <div
           className="pointer-events-none absolute -right-20 -top-24 w-72 h-72 rounded-full opacity-35 blur-3xl"
-          style={{ background: "radial-gradient(circle, #27524B 0%, transparent 70%)" }}
+          style={{ background: "radial-gradient(circle, rgba(217,56,41,0.18) 0%, transparent 70%)" }}
         />
         <div className="relative z-10 max-w-xl">
           <h2 className="text-xl sm:text-2xl font-bold tracking-tight">
             Tomato Quality &amp; Count Overview
           </h2>
-          <p className="text-xs sm:text-sm text-fern-600 dark:text-fern-400 mt-1">
+          <p className="text-xs sm:text-sm text-muted mt-1">
             Count tomatoes and grade ripeness across live camera feeds, field videos, or photos with instant A4 PDF reports.
           </p>
         </div>
@@ -91,45 +86,45 @@ export default function DashboardView({
             label: "Completed Scans",
             value: safeStats.total_sessions,
             sub: "Inspection sessions",
-            bar: "bg-fern-800",
-            dot: "bg-fern-800",
-            text: "text-fern-950 dark:text-fern-100",
+            bar: "bg-muted/40",
+            dot: "bg-muted/60",
+            text: "text-ink",
           },
           {
             label: "Unique Tomatoes",
             value: safeStats.total_tomatoes,
             sub: "Unique count",
-            bar: "bg-fern-600",
-            dot: "bg-fern-600",
-            text: "text-fern-900 dark:text-fern-100",
+            bar: "bg-ink",
+            dot: "bg-ink",
+            text: "text-ink",
           },
           {
             label: "Marketable Yield",
             value: `${safeStats.marketable_pct}%`,
             sub: `${safeStats.total_ripe} ready for sale`,
-            bar: "bg-fern-400",
-            dot: "bg-fern-400",
-            text: "text-fern-800 dark:text-fern-400",
+            bar: "bg-healthy",
+            dot: "bg-healthy",
+            text: "text-muted",
           },
           {
             label: "Defect Rejects",
             value: `${safeStats.spoiled_pct}%`,
             sub: `${safeStats.total_spoiled} spoiled fruit`,
-            bar: "bg-tomato",
-            dot: "bg-tomato",
-            text: "text-[#C94A38] dark:text-tomato",
+            bar: "bg-defect",
+            dot: "bg-defect",
+            text: "text-defect dark:text-coral",
           },
         ].map((kpi) => (
           <div key={kpi.label} className="surface-card-hover p-5 relative overflow-hidden">
             <div className={`absolute top-0 left-0 right-0 h-[3px] ${kpi.bar}`} />
-            <div className="flex items-center gap-2 text-xs font-medium text-fern-600 dark:text-fern-400">
+            <div className="flex items-center gap-2 text-xs font-medium text-muted">
               <span className={`w-2 h-2 rounded-full ${kpi.dot}`} />
               <span>{kpi.label}</span>
             </div>
             <div className={`text-3xl font-bold tracking-tight num-mono mt-2.5 ${kpi.text}`}>
               {kpi.value}
             </div>
-            <div className="text-[11px] text-fern-600 dark:text-fern-400 mt-1">
+            <div className="text-[11px] text-muted mt-1">
               {kpi.sub}
             </div>
           </div>
@@ -139,14 +134,14 @@ export default function DashboardView({
       {/* Conditional Content: Clean Empty State when 0 scans, Rich Charts & Table once data exists */}
       {!hasData ? (
         <div className="surface-empty p-10 text-center space-y-4">
-          <div className="w-11 h-11 rounded-2xl bg-fern-800/40 border border-fern-400/20 text-fern-400 flex items-center justify-center mx-auto">
+          <div className="w-11 h-11 rounded-2xl bg-sidebar border border-line text-brand flex items-center justify-center mx-auto">
             <Sparkles className="w-5 h-5" />
           </div>
           <div className="max-w-md mx-auto">
             <h3 className="text-base font-semibold tracking-tight">
               Run your first scan to unlock trends
             </h3>
-            <p className="text-xs text-fern-800 dark:text-fern-400 mt-1.5 leading-relaxed">
+            <p className="text-xs text-muted mt-1.5 leading-relaxed">
               Batch ripeness charts, quality ratios, and downloadable PDF summaries will appear here automatically after your first inspection.
             </p>
           </div>
@@ -155,21 +150,21 @@ export default function DashboardView({
               onClick={() => onNavigate("studio-live")}
               className="px-3.5 py-2 btn-secondary-clean text-xs inline-flex items-center gap-1.5"
             >
-              <Camera className="w-3.5 h-3.5 text-fern-600 dark:text-fern-400" />
+              <Camera className="w-3.5 h-3.5 text-muted" />
               <span>Live Camera</span>
             </button>
             <button
               onClick={() => onNavigate("studio-video")}
               className="px-3.5 py-2 btn-secondary-clean text-xs inline-flex items-center gap-1.5"
             >
-              <Film className="w-3.5 h-3.5 text-fern-600 dark:text-fern-400" />
+              <Film className="w-3.5 h-3.5 text-muted" />
               <span>Video Stream</span>
             </button>
             <button
               onClick={() => onNavigate("studio-photo")}
               className="px-3.5 py-2 btn-secondary-clean text-xs inline-flex items-center gap-1.5"
             >
-              <ImageIcon className="w-3.5 h-3.5 text-fern-600 dark:text-fern-400" />
+              <ImageIcon className="w-3.5 h-3.5 text-muted" />
               <span>Still Photo</span>
             </button>
           </div>
@@ -181,7 +176,7 @@ export default function DashboardView({
             <div className="lg:col-span-8 surface-card p-5">
               <div className="mb-4">
                 <h3 className="text-sm font-semibold">Batch Quality Breakdown</h3>
-                <p className="text-xs text-fern-600 dark:text-fern-400">
+                <p className="text-xs text-muted">
                   Ripeness distribution across recent scans
                 </p>
               </div>
@@ -192,19 +187,13 @@ export default function DashboardView({
                     <CartesianGrid
                       strokeDasharray="3 3"
                       vertical={false}
-                      stroke="rgba(143,184,174,0.14)"
+                      stroke={GRID_COLOR}
                     />
-                    <XAxis dataKey="name" stroke="#8FB8AE" fontSize={11} tickLine={false} axisLine={false} />
-                    <YAxis stroke="#8FB8AE" fontSize={11} allowDecimals={false} tickLine={false} axisLine={false} />
+                    <XAxis dataKey="name" stroke={AXIS_COLOR} fontSize={11} tickLine={false} axisLine={false} />
+                    <YAxis stroke={AXIS_COLOR} fontSize={11} allowDecimals={false} tickLine={false} axisLine={false} />
                     <Tooltip
-                      cursor={{ fill: "rgba(143,184,174,0.08)" }}
-                      contentStyle={{
-                        backgroundColor: "#0A1412",
-                        borderColor: "rgba(143,184,174,0.25)",
-                        borderRadius: "12px",
-                        color: "#DCEBE6",
-                        fontSize: "12px",
-                      }}
+                      cursor={{ fill: "rgba(154,164,178,0.08)" }}
+                      contentStyle={TOOLTIP_STYLE}
                     />
                     <Bar dataKey="Unripe" stackId="a" fill={TONES.unripe} />
                     <Bar dataKey="Ripe" stackId="a" fill={TONES.ripe} />
@@ -218,7 +207,7 @@ export default function DashboardView({
             <div className="lg:col-span-4 surface-card p-5 flex flex-col justify-between">
               <div>
                 <h3 className="text-sm font-semibold">Overall Ripeness Share</h3>
-                <p className="text-xs text-fern-600 dark:text-fern-400">
+                <p className="text-xs text-muted">
                   {safeStats.total_tomatoes} tomatoes inspected
                 </p>
               </div>
@@ -241,32 +230,26 @@ export default function DashboardView({
                         ))}
                       </Pie>
                       <Tooltip
-                        contentStyle={{
-                          backgroundColor: "#0A1412",
-                          borderColor: "rgba(143,184,174,0.25)",
-                          borderRadius: "10px",
-                          fontSize: "11px",
-                          color: "#DCEBE6",
-                        }}
+                        contentStyle={TOOLTIP_STYLE}
                       />
                     </PieChart>
                   </ResponsiveContainer>
                 ) : (
-                  <div className="h-full flex items-center justify-center text-xs text-fern-600 dark:text-fern-400">
+                  <div className="h-full flex items-center justify-center text-xs text-muted">
                     0 tomatoes counted
                   </div>
                 )}
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5 pt-3 border-t border-fern-400/25 dark:border-fern-400/15 text-xs num-mono">
+              <div className="grid grid-cols-2 gap-2.5 pt-3 border-t border-line text-xs num-mono">
                 {[
-                  { name: "Unripe", val: safeStats.total_unripe, dot: "bg-fern-600" },
-                  { name: "Ripe", val: safeStats.total_ripe, dot: "bg-fern-400" },
-                  { name: "Overripe", val: safeStats.total_overripe, dot: "bg-harvest" },
-                  { name: "Spoiled", val: safeStats.total_spoiled, dot: "bg-tomato" },
+                  { name: "Unripe", val: safeStats.total_unripe, dot: DOTS.unripe },
+                  { name: "Ripe", val: safeStats.total_ripe, dot: DOTS.ripe },
+                  { name: "Overripe", val: safeStats.total_overripe, dot: DOTS.overripe },
+                  { name: "Spoiled", val: safeStats.total_spoiled, dot: DOTS.spoiled },
                 ].map((item) => (
                   <div key={item.name} className="flex items-center justify-between">
-                    <span className="flex items-center gap-1.5 text-fern-600 dark:text-fern-400">
+                    <span className="flex items-center gap-1.5 text-muted">
                       <span className={`w-2 h-2 rounded-full ${item.dot}`} />
                       {item.name}
                     </span>
@@ -282,13 +265,13 @@ export default function DashboardView({
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h3 className="text-sm font-semibold">Recent Inspections</h3>
-                <p className="text-xs text-fern-600 dark:text-fern-400">
+                <p className="text-xs text-muted">
                   Click any row to view snapshot and full report
                 </p>
               </div>
               <button
                 onClick={() => onNavigate("history")}
-                className="text-xs font-semibold text-fern-800 dark:text-fern-400 hover:underline"
+                className="text-xs font-semibold text-muted hover:underline"
               >
                 View All
               </button>
@@ -297,7 +280,7 @@ export default function DashboardView({
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs num-mono">
                 <thead>
-                  <tr className="border-b border-fern-400/25 dark:border-fern-400/15 text-fern-600 dark:text-fern-400 font-medium">
+                  <tr className="border-b border-line text-muted font-medium">
                     <th className="py-2.5 pr-3">Session</th>
                     <th className="py-2.5 px-3">Date &amp; Time</th>
                     <th className="py-2.5 px-3">Source</th>
@@ -307,25 +290,25 @@ export default function DashboardView({
                     <th className="py-2.5 pl-3 text-right">Report</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-fern-400/20 dark:divide-fern-400/10">
+                <tbody className="divide-y divide-line">
                   {items.slice(0, 6).map((item) => (
                     <tr
                       key={item.session_id}
                       onClick={() => onOpenReportModal(item)}
-                      className="cursor-pointer hover:bg-fern-100/80 dark:hover:bg-fern-800/30 transition"
+                      className="cursor-pointer hover:bg-sidebar transition"
                     >
-                      <td className="py-3 pr-3 font-semibold text-fern-800 dark:text-fern-100">
+                      <td className="py-3 pr-3 font-semibold text-ink">
                         #{item.session_id}
                       </td>
-                      <td className="py-3 px-3 text-fern-600 dark:text-fern-400">
+                      <td className="py-3 px-3 text-muted">
                         {item.created_at}
                       </td>
                       <td className="py-3 px-3">{item.scan_mode}</td>
-                      <td className="py-3 px-3 text-fern-600 dark:text-fern-400">
+                      <td className="py-3 px-3 text-muted">
                         {item.environment}
                       </td>
                       <td className="py-3 px-3 font-bold">{item.total_count}</td>
-                      <td className="py-3 px-3 text-fern-600 dark:text-fern-400">
+                      <td className="py-3 px-3 text-muted">
                         {item.counts.unripe} / {item.counts.ripe} / {item.counts.overripe} / {item.counts.spoiled}
                       </td>
                       <td
@@ -336,7 +319,7 @@ export default function DashboardView({
                           href={item.pdf_download_url}
                           className="px-2.5 py-1 btn-secondary-clean text-[11px] inline-flex items-center gap-1"
                         >
-                          <Download className="w-3 h-3 text-fern-600 dark:text-fern-400" />
+                          <Download className="w-3 h-3 text-muted" />
                           <span>PDF</span>
                         </a>
                       </td>

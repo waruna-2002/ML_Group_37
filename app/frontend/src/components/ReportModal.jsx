@@ -1,13 +1,8 @@
 import React from "react";
 import { Download, LogIn, X } from "lucide-react";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
+import { DOTS, TONES, TOOLTIP_STYLE } from "../theme";
 
-const TONES = {
-  unripe: "#4D7B73",
-  ripe: "#8FB8AE",
-  overripe: "#D99B26",
-  spoiled: "#E05A47",
-};
 
 const ACTIONS = {
   unripe: "Keep on plant or hold for ripening",
@@ -16,7 +11,7 @@ const ACTIONS = {
   spoiled: "Remove immediately to protect good fruit",
 };
 
-// Midnight Fern frosted glass report summary modal
+// Report summary modal shown after each scan
 export default function ReportModal({ report, onClose, onOpenAuthModal }) {
   if (!report) return null;
 
@@ -40,22 +35,22 @@ export default function ReportModal({ report, onClose, onOpenAuthModal }) {
         onClick={(e) => e.stopPropagation()}
         className="w-full max-w-3xl max-h-[90vh] overflow-y-auto surface-card p-6 sm:p-7 relative animate-fade-up"
       >
-        <div className="flex items-start justify-between gap-4 pb-5 border-b border-fern-400/25 dark:border-fern-400/18">
+        <div className="flex items-start justify-between gap-4 pb-5 border-b border-line">
           <div>
-            <div className="text-[11px] font-mono uppercase tracking-wider text-fern-600 dark:text-fern-400">
+            <div className="text-[11px] font-mono uppercase tracking-wider text-muted">
               Inspection Report #{report.session_id}
             </div>
             <h2 className="text-lg font-semibold tracking-tight mt-0.5">
               Tomato Batch Summary
             </h2>
-            <p className="text-xs text-fern-600 dark:text-fern-400 mt-0.5">
+            <p className="text-xs text-muted mt-0.5">
               {report.scan_mode} &middot; {report.environment} &middot; {report.created_at}
             </p>
           </div>
 
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg surface-subtle text-fern-600 dark:text-fern-400 hover:text-fern-950 dark:hover:text-white"
+            className="p-1.5 rounded-lg surface-subtle text-muted hover:text-ink"
           >
             <X className="w-4 h-4" />
           </button>
@@ -63,26 +58,26 @@ export default function ReportModal({ report, onClose, onOpenAuthModal }) {
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 my-5">
           {[
-            { label: "Unique Count", val: report.total_count, sub: "100%", dot: "bg-fern-100" },
-            { label: "Marketable", val: counts.ripe, sub: `${pcts.ripe}%`, dot: "bg-fern-400" },
-            { label: "Urgent Sale", val: counts.overripe, sub: `${pcts.overripe}%`, dot: "bg-harvest" },
-            { label: "Spoiled", val: counts.spoiled, sub: `${pcts.spoiled}%`, dot: "bg-tomato" },
+            { label: "Unique Count", val: report.total_count, sub: "100%", dot: "bg-ink" },
+            { label: "Marketable", val: counts.ripe, sub: `${pcts.ripe}%`, dot: "bg-healthy" },
+            { label: "Urgent Sale", val: counts.overripe, sub: `${pcts.overripe}%`, dot: DOTS.overripe },
+            { label: "Spoiled", val: counts.spoiled, sub: `${pcts.spoiled}%`, dot: DOTS.spoiled },
           ].map((k) => (
             <div key={k.label} className="p-3.5 surface-subtle">
-              <div className="flex items-center gap-1.5 text-[11px] text-fern-800 dark:text-fern-400">
+              <div className="flex items-center gap-1.5 text-[11px] text-muted">
                 <span className={`w-2 h-2 rounded-full ${k.dot}`} />
                 <span>{k.label}</span>
               </div>
               <div className="text-2xl font-semibold num-mono mt-1">
                 {k.val}{" "}
-                <span className="text-xs font-normal text-fern-600 dark:text-fern-400">({k.sub})</span>
+                <span className="text-xs font-normal text-muted">({k.sub})</span>
               </div>
             </div>
           ))}
         </div>
 
         <div className="grid md:grid-cols-12 gap-4 mb-6">
-          <div className="md:col-span-7 rounded-xl overflow-hidden bg-fern-950 border border-fern-400/20 flex items-center justify-center min-h-[210px] p-2">
+          <div className="md:col-span-7 rounded-xl overflow-hidden bg-black border border-line flex items-center justify-center min-h-[210px] p-2">
             {report.snapshot_url ? (
               <img
                 src={report.snapshot_url}
@@ -90,7 +85,7 @@ export default function ReportModal({ report, onClose, onOpenAuthModal }) {
                 className="max-h-56 w-auto object-contain rounded-lg"
               />
             ) : (
-              <span className="text-xs text-fern-600">No frame preview available</span>
+              <span className="text-xs text-muted">No frame preview available</span>
             )}
           </div>
 
@@ -113,28 +108,22 @@ export default function ReportModal({ report, onClose, onOpenAuthModal }) {
                       ))}
                     </Pie>
                     <Tooltip
-                      contentStyle={{
-                        backgroundColor: "#0A1412",
-                        borderColor: "rgba(143,184,174,0.25)",
-                        borderRadius: "10px",
-                        fontSize: "11px",
-                        color: "#DCEBE6",
-                      }}
+                      contentStyle={TOOLTIP_STYLE}
                     />
                   </PieChart>
                 </ResponsiveContainer>
               ) : (
-                <div className="h-full flex items-center justify-center text-xs text-fern-600">
+                <div className="h-full flex items-center justify-center text-xs text-muted">
                   0 tomatoes detected
                 </div>
               )}
             </div>
 
-            <div className="space-y-2 pt-2 border-t border-fern-400/25 dark:border-fern-400/15 text-[11px]">
+            <div className="space-y-2 pt-2 border-t border-line text-[11px]">
               {["unripe", "ripe", "overripe", "spoiled"].map((cls) => (
                 <div key={cls} className="flex items-center justify-between gap-2">
                   <span className="capitalize font-semibold">{cls}</span>
-                  <span className="text-fern-800 dark:text-fern-400 truncate text-right">
+                  <span className="text-muted truncate text-right">
                     {ACTIONS[cls]}
                   </span>
                 </div>
@@ -143,9 +132,9 @@ export default function ReportModal({ report, onClose, onOpenAuthModal }) {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-fern-400/25 dark:border-fern-400/18">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-line">
           {isSaved ? (
-            <span className="text-[11px] text-fern-400 font-medium">
+            <span className="text-[11px] text-healthy font-medium">
               Saved to your account history
             </span>
           ) : (
@@ -155,7 +144,7 @@ export default function ReportModal({ report, onClose, onOpenAuthModal }) {
                 onClose();
                 if (onOpenAuthModal) onOpenAuthModal("login");
               }}
-              className="text-[11px] text-fern-600 dark:text-fern-400 hover:text-fern-950 dark:hover:text-fern-100 inline-flex items-center gap-1.5 transition"
+              className="text-[11px] text-muted hover:text-ink inline-flex items-center gap-1.5 transition"
             >
               <LogIn className="w-3.5 h-3.5" />
               <span>Sign in to save future reports</span>
@@ -168,7 +157,7 @@ export default function ReportModal({ report, onClose, onOpenAuthModal }) {
             </button>
             <a
               href={report.pdf_download_url}
-              className="px-4 py-2 btn-primary-clean text-xs inline-flex items-center gap-2"
+              className="px-4 py-2 btn-healthy text-xs inline-flex items-center gap-2"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Download PDF</span>
